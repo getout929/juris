@@ -1,0 +1,35 @@
+juris. — installation sur Mac (une seule fois, environ 10 minutes)
+==================================================================
+
+juris tourne sur ton Mac et utilise TON abonnement Claude, via Claude Code.
+Ça ne coûte rien de plus que ton abonnement.
+
+1. Installer Node.js
+   Va sur https://nodejs.org, télécharge la version « LTS » pour macOS et installe-la.
+
+2. Installer Claude Code
+   Suis les instructions pour macOS sur https://claude.com/claude-code
+   (une commande à coller dans l'app « Terminal »).
+
+3. Connecter Claude Code à ton compte
+   Dans Terminal, tape :  claude   puis Entrée.
+   Choisis la connexion avec ton compte Claude (ton abonnement) et valide dans le navigateur.
+   Quand c'est fait, tape  /exit  et ferme Terminal.
+
+4. Installer juris
+   - Glisse « juris » (l'icône bleue) dans ton dossier Applications.
+   - Première ouverture : clic droit sur juris > Ouvrir > Ouvrir.
+     Si le Mac refuse quand même : Réglages Système > Confidentialité et sécurité,
+     tout en bas, bouton « Ouvrir quand même ».
+   - Ensuite, glisse juris dans ton Dock : un clic suffit pour l'ouvrir.
+
+Bon à savoir
+   - juris s'ouvre dans sa propre fenêtre si Google Chrome est installé (conseillé :
+     le micro et la voix du tuteur y marchent le mieux). Sinon, il s'ouvre dans Safari.
+   - Tes fiches, ton planning et tes documents (onglet Documents) sont enregistrés
+     dans Documents > juris sur ton Mac.
+     Sauvegarde ce dossier de temps en temps (iCloud, clé USB…).
+   - Si un message dit que Claude Code n'est pas connecté : refais l'étape 3.
+   - juris se met à jour tout seul (il faut juste une connexion internet) : une nouvelle
+     version s'installe en arrière-plan et devient active à l'ouverture suivante.
+     Tes fiches, ton planning et tes documents ne sont jamais touchés par une mise à jour.
