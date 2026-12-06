@@ -1439,7 +1439,7 @@ function renderSorts(){
     if(x.state==='err')return `<div class="sortc err"><div class="grow"><b>${esc(x.orig)}</b><span class="small">Je n'ai pas su le ranger (${esc(x.msg)}). Il t'attend dans « ${INBOX} ».</span></div><button class="x" data-sx="${x.id}" aria-label="Fermer">×</button></div>`;
     return `<div class="sortc ok" style="${cvars(codeOfFolder(x.dest))}"><span class="ext dirx"><svg class="i"><use href="#i-folder"/></svg></span>
       <div class="grow"><b>${esc(x.name)}</b><span class="small">${x.type?`<span class="mc">${esc(x.type)}</span> `:''}rangé dans <button class="crumb" data-fd="${esc(x.dest)}">${esc(where)}</button>${x.name!==x.orig?` · renommé (avant : ${esc(x.orig)})`:''}</span>${x.why?`<span class="small mut">${esc(x.why)}</span>`:''}</div>
-      <div class="dacts"><select data-smove="${x.id}" aria-label="Mettre ailleurs"><option value="">Mettre ailleurs…</option>${moveOptions()}</select><button class="btn ghost" data-sundo="${x.id}">Annuler</button><button class="x" data-sx="${x.id}" aria-label="Fermer">×</button></div></div>`}).join('');
+      <div class="dacts"><select data-smove="${x.id}" aria-label="Mettre ailleurs"><option value="">Mettre ailleurs…</option>${moveOptions()}</select><button class="btn ghost" data-sundo="${x.id}">Annuler</button><button class="btn" data-sx="${x.id}"><svg class="i"><use href="#i-check"/></svg>Valider</button></div></div>`}).join('');
 }
 async function autoSortInbox(names){return autoSort(names.map(n=>({inbox:n})))}
 async function autoSort(list){
@@ -1490,7 +1490,7 @@ $('#sortList').addEventListener('click',async e=>{
     try{const r=await act({action:'move',mat:x.dest,name:x.name,to:INBOX});if(r.name!==x.orig)await act({action:'rename',mat:INBOX,name:r.name,to:x.orig});sorts=sorts.filter(s=>s!==x);folder=INBOX;renderSorts();loadFiles()}catch(err){}}
 });
 $('#sortList').addEventListener('change',async e=>{const s=e.target.closest('[data-smove]');if(!s||!s.value)return;const x=sorts.find(v=>v.id===s.dataset.smove);if(!x)return;
-  try{const r=await act({action:'move',mat:x.dest,name:x.name,to:s.value});Object.assign(x,{dest:s.value,name:r.name,why:'Déplacé par toi.'});folder=s.value;renderSorts();loadFiles()}catch(err){}});
+  try{const r=await act({action:'move',mat:x.dest,name:x.name,to:s.value});sorts=sorts.filter(v=>v!==x);folder=s.value;renderSorts();loadFiles();$('#docMsg').innerHTML=`<div class="msg">« ${esc(r.name)} » rangé dans ${esc(pretty(s.value))}.</div>`}catch(err){}});
 $('#sortFile').addEventListener('change',e=>{const l=[...e.target.files];e.target.value='';autoSort(l)});
 $('#sortBtn').addEventListener('click',()=>$('#sortFile').click());
 // fichiers envoyés par « Ranger avec juris » (clic droit dans le Finder)
