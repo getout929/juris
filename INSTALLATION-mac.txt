@@ -30,6 +30,10 @@ Bon à savoir
      dans Documents > juris sur ton Mac.
      Sauvegarde ce dossier de temps en temps (iCloud, clé USB…).
    - Si un message dit que Claude Code n'est pas connecté : refais l'étape 3.
+   - Ranger un fichier sans ouvrir juris : dans le Finder, clic droit sur le fichier >
+     Actions rapides > « Ranger avec juris ». Mr. Profito le range dans le bon dossier.
+     (Si tu ne vois pas l'action : Réglages Système > Général > Extensions… > Finder,
+     et coche « Ranger avec juris ».)
    - juris se met à jour tout seul (il faut juste une connexion internet) : une nouvelle
      version s'installe en arrière-plan et devient active à l'ouverture suivante.
      Tes fiches, ton planning et tes documents ne sont jamais touchés par une mise à jour.

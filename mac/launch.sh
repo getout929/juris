@@ -7,6 +7,11 @@ RES="$(cd "$(dirname "$0")" && pwd)"
 SUP="${JURIS_SUP:-$HOME/Library/Application Support/juris}"
 APP="$SUP/app"
 export JURIS_NO_OPEN=1 JURIS_DATA="${JURIS_DATA:-$HOME/Documents/juris}" JURIS_WORK="$SUP" JURIS_APPDIR="$APP" JURIS_SEED="$RES/seed.json"
+# action rapide du Finder « Ranger avec juris » (clic droit sur un fichier) : installée ou mise à jour au lancement
+WF="$RES/Ranger avec juris.workflow"; DST="$HOME/Library/Services/Ranger avec juris.workflow"
+if [ -d "$WF" ] && ! cmp -s "$WF/Contents/document.wflow" "$DST/Contents/document.wflow" 2>/dev/null; then
+  mkdir -p "$HOME/Library/Services"; rm -rf "$DST"; cp -R "$WF" "$DST"; /System/Library/CoreServices/pbs -update >/dev/null 2>&1 || true
+fi
 ver(){ node -e 'try{console.log(require(process.argv[1]).version||0)}catch(e){console.log(0)}' "$1/version.json"; }
 pick(){ if [ -f "$APP/server.mjs" ] && [ "$(ver "$APP")" -ge "$(ver "$RES/web")" ]; then echo "$APP"; else echo "$RES/web"; fi; }
 up(){ curl -s -o /dev/null --max-time 1 http://localhost:4321/api/version; }

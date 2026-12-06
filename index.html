@@ -335,6 +335,8 @@ textarea{min-height:200px;resize:vertical;line-height:1.5}
 .prs span{display:flex;flex-direction:column;font-size:12px;color:var(--mut)}.prs b{font-size:15px;color:var(--ink)}
 .tmb{border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;font-weight:700;color:var(--ink);margin-top:auto}
 .tmb.on{background:var(--rose);border-color:var(--rose);color:#1b2a4a}
+.sortb{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--pri);color:var(--on-pri);border-color:var(--pri);margin-bottom:8px}
+.sortb+.tmb{margin-top:0}
 .side .next{margin-top:10px}
 .tmbox{position:fixed;right:24px;bottom:24px;z-index:20;background:#1b2a4a;color:#f3eee6;border-radius:20px;padding:18px 20px;box-shadow:0 20px 50px #1b2a4a55;display:grid;gap:8px;min-width:240px}
 .tmbox b{font-size:44px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
@@ -475,6 +477,7 @@ body.reading main{max-width:none}
     <a href="#docs" data-v="docs" hidden><svg class="i"><use href="#i-drive"/></svg>Documents</a>
     <a href="#tuteur" data-v="tuteur"><svg class="i"><use href="#i-chat"/></svg>Objection !</a>
     <a href="#examens" data-v="examens"><svg class="i"><use href="#i-flag"/></svg>Mon année</a>
+    <button class="tmb sortb" id="sortBtn" title="Mr. Profito devine ce que c'est et le range au bon endroit"><svg class="i"><use href="#i-spark"/></svg>Ranger un fichier</button>
     <button class="tmb" id="tmBtn">Minuteur</button>
     <div class="next" id="next"></div>
   </aside>
@@ -1413,17 +1416,18 @@ function renderSorts(){
       <div class="grow"><b>${esc(x.name)}</b><span class="small">${x.type?`<span class="mc">${esc(x.type)}</span> `:''}rangé dans <button class="crumb" data-fd="${esc(x.dest)}">${esc(where)}</button>${x.name!==x.orig?` · renommé (avant : ${esc(x.orig)})`:''}</span>${x.why?`<span class="small mut">${esc(x.why)}</span>`:''}</div>
       <div class="dacts"><select data-smove="${x.id}" aria-label="Mettre ailleurs"><option value="">Mettre ailleurs…</option>${moveOptions()}</select><button class="btn ghost" data-sundo="${x.id}">Annuler</button><button class="x" data-sx="${x.id}" aria-label="Fermer">×</button></div></div>`}).join('');
 }
+async function autoSortInbox(names){return autoSort(names.map(n=>({inbox:n})))}
 async function autoSort(list){
   if(!hasDrive||!list.length)return;
   if(location.hash!=='#docs')location.hash='docs';
-  const items=list.map(f=>({id:sortId(),file:f,orig:f.name,state:'busy'}));sorts=items.concat(sorts).slice(0,12);renderSorts();
+  const items=list.map(f=>f.inbox?{id:sortId(),inbox:f.inbox,orig:f.inbox,state:'busy'}:{id:sortId(),file:f,orig:f.name,state:'busy'});sorts=items.concat(sorts).slice(0,12);renderSorts();
   for(const x of items){
     try{
-      const up=await fetch('/api/files?mat='+encodeURIComponent(INBOX)+'&name='+encodeURIComponent(x.file.name),{method:'POST',body:x.file}).then(r=>r.json());
-      if(up.error)throw new Error(up.error);x.inbox=up.name;await loadFiles();
+      if(x.file){const up=await fetch('/api/files?mat='+encodeURIComponent(INBOX)+'&name='+encodeURIComponent(x.file.name),{method:'POST',body:x.file}).then(r=>r.json());
+      if(up.error)throw new Error(up.error);x.inbox=up.name}await loadFiles();
       // ce que Claude regarde : le début du texte, ou la photo elle-même
       let text=await docText(INBOX,x.inbox),images=[];
-      if(!text&&isImg(x.file)&&x.file.size<8e6)images=[await asURL(x.file)];
+      if(!text&&/\.(jpe?g|png|heic|heif|webp|gif)$/i.test(x.inbox)){const bl=x.file||await fetch(fileURL(INBOX,x.inbox)).then(r=>r.blob());if(bl.size<8e6)images=[await asURL(bl)]}
       const F=folders().filter(p=>p!==INBOX);
       const prompt=`Tu ranges les documents de cours d'une étudiante en droit. Voici un fichier qu'elle vient d'ajouter. Dis où le ranger.
 Matières : ${S.matieres.map(m=>m.code+' = '+m.nom).join(' ; ')||'aucune'}.
@@ -1434,11 +1438,11 @@ Règles :
 - Choisis de préférence un dossier existant, le plus précis qui convient (ex. un sous-dossier « TD » ou « Séance 3 » s'il existe).
 - Tu peux proposer UN nouveau sous-dossier dans le dossier d'une matière si ça suit clairement l'organisation existante ou un usage évident (ex. « Droit constitutionnel/TD », « Histoire du droit/Annales »). Jamais plus de 2 niveaux sous la matière.
 - Si la matière est impossible à deviner : « Autres ».
-- Nom : garde le nom d'origine s'il est déjà parlant. S'il ne veut rien dire (IMG_1234, scan, Document (3), sans titre…), propose un nom court et clair en français, lisible avec des espaces (ex. « TD 4 – La monarchie absolue »), en gardant l'extension « .${extOf(x.file.name)} ».
+- Nom : garde le nom d'origine s'il est déjà parlant. S'il ne veut rien dire (IMG_1234, scan, Document (3), sans titre…), propose un nom court et clair en français, lisible avec des espaces (ex. « TD 4 – La monarchie absolue »), en gardant l'extension « .${extOf(x.orig)} ».
 - Type : un mot ou deux parmi Cours, TD, Plaquette, Annale, Sujet, Correction, Fiche, Arrêt, Texte de loi, Article, Méthodo, Planning, Photo de notes, Autre.
 Réponds uniquement avec un objet JSON : {"dossier":"chemin exact","nom":"nom du fichier","type":"...","raison":"une phrase courte"}
 
-NOM DU FICHIER : ${x.file.name}
+NOM DU FICHIER : ${x.orig}
 ${text?'DÉBUT DU CONTENU :\n"""\n'+text.slice(0,3500)+'\n"""':images.length?'(c\'est une photo : regarde-la)':'(contenu illisible : décide d\'après le nom)'}`;
       const r=parseJSON(await ask(prompt,images,[],'haiku'));
       let dest=String(r.dossier||'').split('/').map(s=>s.trim()).filter(Boolean).join('/')||AUTRES;
@@ -1463,6 +1467,10 @@ $('#sortList').addEventListener('click',async e=>{
 $('#sortList').addEventListener('change',async e=>{const s=e.target.closest('[data-smove]');if(!s||!s.value)return;const x=sorts.find(v=>v.id===s.dataset.smove);if(!x)return;
   try{const r=await act({action:'move',mat:x.dest,name:x.name,to:s.value});Object.assign(x,{dest:s.value,name:r.name,why:'Déplacé par toi.'});folder=s.value;renderSorts();loadFiles()}catch(err){}});
 $('#sortFile').addEventListener('change',e=>{const l=[...e.target.files];e.target.value='';autoSort(l)});
+$('#sortBtn').addEventListener('click',()=>$('#sortFile').click());
+// fichiers envoyés par « Ranger avec juris » (clic droit dans le Finder)
+const pullInbox=()=>{if(hasDrive&&document.visibilityState==='visible')fetch('/api/inbox/pending').then(r=>r.json()).then(j=>{if(j.names&&j.names.length)autoSortInbox(j.names)}).catch(()=>{})};
+setInterval(pullInbox,3000);addEventListener('focus',pullInbox);
 const sz=$('#sortDrop');
 sz.addEventListener('dragover',e=>{if(!e.dataTransfer.types.includes('Files'))return;e.preventDefault();sz.classList.add('over')});
 sz.addEventListener('dragleave',()=>sz.classList.remove('over'));

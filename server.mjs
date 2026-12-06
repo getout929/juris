@@ -18,7 +18,8 @@ const data = process.env.JURIS_DATA || path.join(dir, 'data');
 const readJSON = async f => { try { return JSON.parse(await readFile(f, 'utf8')); } catch { return null; } };
 const META = (await readJSON(path.join(dir, 'version.json'))) || { version: 0 };
 const APPDIR = process.env.JURIS_APPDIR; // défini seulement dans l'app Mac
-let pending = 0;
+let pending = 0, lastPing = 0;
+const pendingSort = [];
 async function checkUpdate() {
   if (!APPDIR || !META.source) return;
   try {
@@ -198,6 +199,29 @@ const server = http.createServer(async (req, res) => {
   const json = (code, v) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(v)); };
   try {
     const u = req.url.split('?')[0];
+    // protection : seule la fenêtre juris (ou un outil local sans navigateur) peut modifier quelque chose
+    const origin = req.headers.origin;
+    if (req.method !== 'GET' && origin && !/^http:\/\/(localhost|127\.0\.0\.1):4321$/.test(origin)) return json(403, { error: 'refusé' });
+    // « Ranger avec juris » (clic droit dans le Finder) : copie les fichiers dans « À ranger », la fenêtre juris les range
+    if (req.method === 'POST' && u === '/api/inbox') {
+      let body = ''; for await (const c of req) body += c;
+      const inbox = dpath('À ranger'); await mkdir(inbox, { recursive: true });
+      const names = [];
+      for (const p of (JSON.parse(body).paths || []).slice(0, 30)) {
+        try {
+          const st = await stat(p); if (!st.isFile() || st.size > 300e6 || path.resolve(p).startsWith(data)) continue;
+          const n = await freeName(inbox, clean(path.basename(p))); await copyFile(p, path.join(inbox, n)); names.push(n);
+        } catch {}
+      }
+      pendingSort.push(...names); await writeFile(path.join(data, 'a-ranger.json'), JSON.stringify(pendingSort));
+      return json(200, { ok: true, names, window: Date.now() - lastPing < 8000 });
+    }
+    if (u === '/api/inbox/pending') {
+      lastPing = Date.now();
+      if (!pendingSort.length) { const saved = await readJSON(path.join(data, 'a-ranger.json')); if (Array.isArray(saved)) pendingSort.push(...saved); }
+      const names = pendingSort.splice(0); if (names.length) await writeFile(path.join(data, 'a-ranger.json'), '[]');
+      return json(200, { names });
+    }
     if (req.method === 'POST' && u === '/api/claude') {
       let body = ''; for await (const c of req) body += c;
       const b = JSON.parse(body);
