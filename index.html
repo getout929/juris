@@ -302,6 +302,35 @@ textarea{min-height:200px;resize:vertical;line-height:1.5}
 .fd{display:flex;align-items:center;gap:10px;border:0;background:transparent;border-radius:12px;padding:10px 12px;min-height:44px;text-align:left;font-weight:600;font-size:14.5px;color:var(--ink)}
 .fd svg{color:var(--c)}.fd .grow{flex:1}.fd .ct{font-size:12.5px;color:var(--mut);font-weight:700}
 .fd:hover{background:var(--soft)}.fd.on{background:var(--c-bg)}
+.dbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 20px;margin-bottom:16px;flex-wrap:wrap}
+.dbar .crumbs{font-size:15px}.dbar .crumb{background:none;border:0;padding:0;color:var(--id,#4f6fb3);font:inherit;cursor:pointer}.dbar .crumb:hover{text-decoration:underline}
+.dbar .crumbs b{font-weight:800}.dbar .sepc{color:var(--mut);margin:0 2px}
+.dbar .dsearch{width:min(340px,100%);padding:10px 14px;font-size:14px}
+.dbox{padding:22px 24px 14px}.dbox.dropin{outline:2px dashed var(--c,var(--pri));outline-offset:-6px}
+.dbh{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:14px}.dbh .grow{flex:1;min-width:220px}.dbh h2{margin:0 0 4px;font-size:20px}.dbh p{margin:0}
+.dbtn{display:flex;gap:8px;flex-wrap:wrap}
+.dtable{border-top:0}
+.dth,.drow{display:grid;grid-template-columns:minmax(0,1fr) 120px 120px 150px;align-items:center;gap:12px}
+.dth{padding:0 12px 8px;border-bottom:1px solid var(--line)}
+.dth button{background:none;border:0;padding:0;font:inherit;font-size:13px;color:var(--mut);text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.dth button.on{color:var(--ink);font-weight:700}
+.dtable .drow{display:grid;flex-wrap:nowrap;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:10px 12px;min-height:56px}
+.dtable .drow:last-child{border-bottom:0}
+.dtable .drow:hover{background:var(--soft)}
+.drow.dir{cursor:pointer}
+.drow .nm{display:flex;align-items:center;gap:14px;min-width:0}
+.drow .nm b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drow .nm .sub{display:block;font-size:12px;color:var(--mut);font-weight:400}
+.drow .nm>span:last-child{min-width:0;display:flex;flex-direction:column}
+.drow .cnt,.drow .dt{font-size:14px;color:var(--mut)}
+.drow .dacts{justify-content:flex-end;gap:6px;width:auto}
+.drow .dacts .btn{padding:7px 12px;font-size:13px}
+.fic{width:30px;height:30px;flex:none;color:var(--c,#7c8aa5);display:grid;place-items:center}.fic svg{width:28px;height:28px}
+.drow .ext{width:30px;height:36px;border-radius:7px;font-size:9px}
+.drow .go{border:0;background:none;color:var(--mut);font-size:17px;width:30px;height:30px;border-radius:8px;cursor:pointer}.drow .go:hover{background:var(--card);color:var(--ink)}
+.drow form{display:flex;gap:8px;flex:1}.drow form input{flex:1;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit}
+.dtable .nothing{padding:26px 12px;text-align:center}
+@media(max-width:760px){.dtable .drow .dacts{width:auto}.dth,.drow{grid-template-columns:minmax(0,1fr) auto}.dth .cnt,.drow .cnt,.dth [data-sort=date],.drow .dt{display:none}.dbox{padding:16px 14px 8px}}
 .docs{display:grid;gap:10px}
 .doc{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:var(--sh)}
 .doc .grow{flex:1;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
@@ -604,21 +633,16 @@ body.reading main{max-width:none}
     </section>
 
     <section class="view" id="v-docs">
-      <div class="top"><div><p class="mut small" style="margin:0 0 4px">Tes cours, supports, plaquettes et fiches, rangés par matière</p><h1>Documents</h1></div>
-        <input type="search" id="dq" placeholder="Rechercher un fichier…" aria-label="Rechercher" class="dsearch"></div>
-      <div class="dgrid">
-        <aside class="card fds" id="folders"></aside>
-        <div>
-          <div class="dayhead dochead"><h2 id="docTitle" class="crumbs"></h2><div id="docTools"><button class="btn ghost" id="newSub">+ Sous-dossier</button></div></div>
-          <label class="drop sortdrop" id="sortDrop" for="sortFile"><span class="ic"><svg class="i"><use href="#i-spark"/></svg></span><span><b>Ranger automatiquement</b>Glisse un fichier ici (ou n'importe où dans juris) : Mr. Profito devine ce que c'est et le range au bon endroit.</span></label>
-          <input type="file" id="sortFile" multiple hidden>
-          <div class="sorts" id="sortList"></div>
-          <label class="drop" id="docDrop" for="docFile" style="margin:0 0 14px"><span class="ic"><svg class="i"><use href="#i-up"/></svg></span><span><b>Ajouter des fichiers dans ce dossier</b>PDF, diapos, Word, photos… glisser-déposer ou clic</span></label>
-          <input type="file" id="docFile" multiple hidden>
-          <div id="docMsg"></div>
-          <div class="docs" id="docList"></div>
-        </div>
+      <div class="top"><div><p class="mut small" style="margin:0 0 4px">Tes cours, supports, plaquettes et fiches, rangés par matière</p><h1>Documents</h1></div></div>
+      <div class="card dbar"><nav class="crumbs" id="docTitle" aria-label="Chemin"></nav><input type="search" id="dq" placeholder="Rechercher dans tous les documents…" aria-label="Rechercher" class="dsearch"></div>
+      <div class="sorts" id="sortList"></div>
+      <div class="card dbox" id="docBox">
+        <div class="dbh"><div class="grow"><h2 id="docName"></h2><p class="small mut" id="docHint"></p></div>
+          <div class="dbtn" id="docTools"><button class="btn ghost" id="newSub">+ Nouveau dossier</button><button class="btn" id="addFiles">Ajouter des fichiers</button></div></div>
+        <div id="docMsg"></div>
+        <div class="dtable"><div class="dth"><button type="button" data-sort="name">Nom</button><span class="cnt"></span><button type="button" data-sort="date">Modifié</button><span></span></div><div id="docList"></div></div>
       </div>
+      <input type="file" id="docFile" multiple hidden><input type="file" id="sortFile" multiple hidden>
     </section>
 
     <section class="view" id="v-tuteur">
@@ -1286,43 +1310,50 @@ const pretty=p=>String(p).split('/').join(' › ');
 const EXTC={pdf:'#c2557d',docx:'#2f5aa8',doc:'#2f5aa8',pptx:'#c0603a',ppt:'#c0603a',xlsx:'#4f8a5b',jpg:'#7a5bb0',jpeg:'#7a5bb0',png:'#7a5bb0',heic:'#7a5bb0',m4a:'#2b8a8a',webm:'#2b8a8a',txt:'#7c8aa5'};
 async function loadFiles(){try{const r=await fetch('/api/files');if(!r.ok)return;const all=await r.json();files=all.filter(x=>!x.dir);dirs=all.filter(x=>x.dir).map(x=>x.mat);hasDrive=true}catch(e){hasDrive=false}
   document.querySelector('.side a[data-v="docs"]').hidden=!hasDrive;renderDocs();renderCtx();renderAudio();renderCartes()}
-function treeHTML(p,depth){
-  const ch=kids(p),open=openDirs.has(p),code=codeOfFolder(p);
-  return `<div class="tr" style="--d:${depth}"><div class="fd${p===folder?' on':''}" data-fd="${esc(p)}" style="${cvars(code)}" draggable="true">
-    ${ch.length?`<button class="tw${open?' op':''}" data-tw="${esc(p)}" aria-label="${open?'Replier':'Déplier'}">›</button>`:'<span class="tw"></span>'}
-    <svg class="i"><use href="#i-folder"/></svg><span class="grow">${esc(baseOf(p))}</span><span class="ct">${countIn(p)||''}</span></div>
-    ${open?ch.map(c=>treeHTML(c,depth+1)).join(''):''}</div>`;
-}
+const FOLDC=['#8fb84a','#4a9bd6','#f2a33a','#e57383','#9a7fd1','#2ab3a6','#f28a5b','#2f6b4f','#d6457a','#7c8aa5','#c9a03a','#2f4f8a'];
+const folderColor=p=>{const c=codeOfFolder(p);if(c&&!parentOf(p))return '';let h=0;for(const ch of p)h=(h*31+ch.charCodeAt(0))>>>0;return `--c:${FOLDC[h%FOLDC.length]}`};
+const FOLDSVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M2 6.5A2.5 2.5 0 0 1 4.5 4h4.3c.7 0 1.3.3 1.8.8L12 6.2h7.5A2.5 2.5 0 0 1 22 8.7v8.8a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17.5z"/><path fill="#fff" opacity=".18" d="M2 9h20v1.4H2z"/></svg>';
+let dsort={k:'name',d:1};
+const dmy=t=>t?new Date(t).toLocaleDateString('fr-FR'):'—';
+const lastIn=p=>files.reduce((m,f)=>(f.mat===p||f.mat.startsWith(p+'/'))&&f.mtime>m?f.mtime:m,0);
+const kidsOf=p=>p?kids(p):roots();
+const nItems=p=>kids(p).length+files.filter(f=>f.mat===p).length;
 function moveOptions(exclude){return folders().filter(p=>!exclude||(p!==exclude&&!p.startsWith(exclude+'/'))).sort((a,b)=>a.localeCompare(b,'fr')).map(p=>`<option value="${esc(p)}">${esc(pretty(p))}</option>`).join('')}
 function renderDocs(){
   if(!hasDrive)return;
-  const F=folders();if(!folder||!F.includes(folder))folder=roots()[0];
-  let q=parentOf(folder);while(q){openDirs.add(q);q=parentOf(q)}
-  $('#folders').innerHTML=`<div class="fdh"><span class="lbl" style="margin:0">Dossiers</span><button class="btn ghost" id="newRoot" title="Nouveau dossier principal">+ Dossier</button></div>`+(editing==='new:'?`<form class="fnew" data-new=""><input type="text" placeholder="Nom du dossier" required></form>`:'')+roots().map(r=>treeHTML(r,0)).join('');
-  const s=dq.toLowerCase();
-  const segs=folder.split('/');
-  $('#docTitle').innerHTML=s?`Résultats pour « ${esc(dq)} »`:segs.map((x,i)=>{const p=segs.slice(0,i+1).join('/');return i<segs.length-1?`<button class="crumb" data-fd="${esc(p)}">${esc(x)}</button><span class="sepc">›</span>`:`<span>${esc(x)}</span>`}).join('');
+  const F=folders();if(folder&&!F.includes(folder))folder='';
+  const s=dq.toLowerCase(),segs=folder?folder.split('/'):[];
+  $('#docTitle').innerHTML=(segs.length||s?'<button class="crumb" data-fd="">Documents</button>':'<b>Documents</b>')+segs.map((x,i)=>{const p=segs.slice(0,i+1).join('/');return '<span class="sepc">›</span>'+(i<segs.length-1||s?`<button class="crumb" data-fd="${esc(p)}">${esc(x)}</button>`:`<b>${esc(x)}</b>`)}).join('')+(s?'<span class="sepc">›</span><b>Recherche</b>':'');
+  $('#docName').textContent=s?`Résultats pour « ${dq} »`:folder?baseOf(folder):'Documents';
+  $('#docHint').textContent=s?'Dans tous tes dossiers.':folder?`Glisse tes fichiers ici : ils seront rangés dans « ${baseOf(folder)} ».`:'Glisse tes fichiers ici : Mr. Profito devine ce que c\'est et les range dans le bon dossier.';
   $('#docTools').hidden=!!s;
-  const sub=s?[]:kids(folder);
-  const L=files.filter(f=>s?f.name.toLowerCase().includes(s):f.mat===folder).sort((a,b)=>b.mtime-a.mtime);
-  const subHTML=sub.map(p=>`<div class="doc dir" data-open="${esc(p)}" data-fd="${esc(p)}" draggable="true" style="${cvars(codeOfFolder(p))}"><span class="ext dirx"><svg class="i"><use href="#i-folder"/></svg></span>
-      <div class="grow">${editing==='d:'+p?`<form class="ren" data-rd="${esc(p)}"><input type="text" value="${esc(baseOf(p))}" required></form>`:`<b>${esc(baseOf(p))}</b>`}<span class="small mut">${countIn(p)} fichier${countIn(p)>1?'s':''}</span></div>
+  const box=$('#docBox');box.dataset.fd=folder;box.setAttribute('style',folder?cvars(codeOfFolder(folder)):'');
+  for(const b of document.querySelectorAll('.dth [data-sort]')){const on=b.dataset.sort===dsort.k;b.classList.toggle('on',on);b.textContent=(b.dataset.sort==='name'?'Nom':'Modifié')+(on?(dsort.d>0?' ▾':' ▴'):'')}
+  const cmpN=(x,y)=>x.localeCompare(y,'fr',{sensitivity:'base'})*dsort.d;
+  let sub=s?folders().filter(p=>baseOf(p).toLowerCase().includes(s)):kidsOf(folder);
+  sub=sub.slice().sort((a,b)=>dsort.k==='name'?(folder||s?cmpN(baseOf(a),baseOf(b)):0):(lastIn(b)-lastIn(a))*dsort.d);
+  const L=files.filter(f=>s?f.name.toLowerCase().includes(s):f.mat===folder).sort((a,b)=>dsort.k==='name'?cmpN(a.name,b.name):(b.mtime-a.mtime)*dsort.d);
+  const subHTML=sub.map(p=>{const n=nItems(p);return `<div class="doc drow dir" data-open="${esc(p)}" data-fd="${esc(p)}" draggable="true" style="${cvars(codeOfFolder(p))};${folderColor(p)}">
+      <div class="nm"><span class="fic">${FOLDSVG}</span><span>${editing==='d:'+p?`<form class="ren" data-rd="${esc(p)}"><input type="text" value="${esc(baseOf(p))}" required></form>`:`<b>${esc(baseOf(p))}</b>`}${s&&parentOf(p)?`<span class="sub">${esc(pretty(parentOf(p)))}</span>`:''}</span></div>
+      <span class="cnt">${n} élément${n>1?'s':''}</span><span class="dt">${dmy(lastIn(p))}</span>
       <div class="dacts"><details class="more"><summary class="btn ghost" aria-label="Plus d'actions">⋯</summary><div class="menu">
         <button data-dact="rename" data-p="${esc(p)}">Renommer</button>
-        <label>Déplacer vers<select data-dact="move" data-p="${esc(p)}"><option value="">Choisir…</option><option value="/">(Dossiers principaux)</option>${moveOptions(p)}</select></label>
-        <button class="danger" data-dact="delete" data-p="${esc(p)}">Supprimer le dossier et son contenu</button></div></details></div></div>`).join('');
+        <label>Déplacer vers<select data-dact="move" data-p="${esc(p)}"><option value="">Choisir…</option><option value="/">(Documents, tout en haut)</option>${moveOptions(p)}</select></label>
+        <button class="danger" data-dact="delete" data-p="${esc(p)}">Supprimer le dossier et son contenu</button></div></details><button class="go" data-open="${esc(p)}" aria-label="Ouvrir le dossier">↗</button></div></div>`}).join('');
   const fileHTML=L.map(f=>{const e=extOf(f.name),k=esc(f.mat)+'|'+esc(f.name),ed=editing==='f:'+f.mat+'|'+f.name;
-    return `<div class="doc" draggable="true" data-k="${k}"><span class="ext" style="background:${EXTC[e]||'#7c8aa5'}">${esc(e.slice(0,4).toUpperCase()||'?')}</span>
-      <div class="grow">${ed?`<form class="ren" data-rf="${k}"><input type="text" value="${esc(f.name)}" required></form>`:`<b>${esc(f.name)}</b>`}<span class="small mut">${s?esc(pretty(f.mat))+' · ':''}${size(f.size)} · ${esc(new Date(f.mtime).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}))}</span></div>
-      <div class="dacts">${canRead(f.name)?`<button class="btn" data-act="read" data-k="${k}" title="Ouvrir ici avec Mr. Profito à côté">Réviser</button>`:''}<button class="btn ghost" data-act="open" data-k="${k}" title="Ouvrir dans l'app habituelle">Ouvrir</button>
+    return `<div class="doc drow" draggable="true" data-k="${k}">
+      <div class="nm"><span class="ext" style="background:${EXTC[e]||'#7c8aa5'}">${esc(e.slice(0,4).toUpperCase()||'?')}</span><span>${ed?`<form class="ren" data-rf="${k}"><input type="text" value="${esc(f.name)}" required></form>`:`<b title="${esc(f.name)}">${esc(f.name)}</b>`}${s?`<span class="sub">${esc(pretty(f.mat))}</span>`:''}</span></div>
+      <span class="cnt">${size(f.size)}</span><span class="dt">${dmy(f.mtime)}</span>
+      <div class="dacts">${canRead(f.name)?`<button class="btn" data-act="read" data-k="${k}" title="Ouvrir ici avec Mr. Profito à côté">Réviser</button>`:`<button class="btn ghost" data-act="open" data-k="${k}" title="Ouvrir dans l'app habituelle">Ouvrir</button>`}
       <details class="more"><summary class="btn ghost" aria-label="Plus d'actions">⋯</summary><div class="menu">
+        ${canRead(f.name)?`<button data-act="open" data-k="${k}">Ouvrir dans l'app habituelle</button>`:''}
         ${canAsk(f.name)&&!/^Podcast – /.test(f.name)?`<label>Créer à partir de ce fichier<select class="mk" data-mk="${k}"><option value="">Choisir…</option><option value="cours">Une fiche de cours</option><option value="resume">Un résumé</option><option value="cartes">Des cartes</option><option value="podcast">Un podcast</option></select></label><button data-act="ask" data-k="${k}">Poser une question à Mr. Profito</button>`:''}
         <button data-act="rename" data-k="${k}">Renommer</button>
         <label>Déplacer vers<select data-act="move" data-k="${k}"><option value="">Choisir…</option>${moveOptions().replace(`<option value="${esc(f.mat)}">`,`<option value="${esc(f.mat)}" disabled>`)}</select></label>
         <button data-act="reveal" data-k="${k}">Afficher dans le Finder</button>
         <button class="danger" data-act="delete" data-k="${k}">Supprimer</button></div></details></div></div>`}).join('');
-  $('#docList').innerHTML=(editing==='newsub'?`<form class="doc dir fnew" data-new="${esc(folder)}"><span class="ext dirx"><svg class="i"><use href="#i-folder"/></svg></span><input type="text" placeholder="Nom du sous-dossier" required><button class="btn">Créer</button></form>`:'')+subHTML+fileHTML
-    ||`<div class="nothing">${s?'Aucun fichier trouvé.':'Dossier vide. Glisse ici tes PDF, diapos, Word, photos… ou crée un sous-dossier.'}</div>`;
+  $('#docList').innerHTML=(editing==='newsub'?`<form class="doc drow dir fnew" data-new="${esc(folder)}"><div class="nm"><span class="fic" style="--c:#7c8aa5">${FOLDSVG}</span><input type="text" placeholder="Nom du dossier" required></div><span class="cnt"></span><span class="dt"></span><div class="dacts"><button class="btn">Créer</button></div></form>`:'')+subHTML+fileHTML
+    ||`<div class="nothing mut">${s?'Aucun fichier trouvé.':'Dossier vide. Glisse ici tes PDF, diapos, Word, photos… ou crée un dossier.'}</div>`;
   const inp=document.querySelector('#v-docs form.ren input,#v-docs form.fnew input');if(inp){inp.focus();const v=inp.value,d=v.lastIndexOf('.');inp.setSelectionRange(0,editing.startsWith('f:')&&d>0?d:v.length)}
 }
 async function upload(list,mat){
@@ -1341,18 +1372,12 @@ function moveAnnots(from,to){let ch=false;for(const k of Object.keys(annots)){le
   if(ch)persist('annots')}
 async function moveFile(mat,name,to){if(!to||to===mat)return;const r=await act({action:'move',mat,name,to});moveAnnots({file:1,mat,name},{mat:to,name:r.name});$('#docMsg').innerHTML=`<div class="msg">« ${esc(r.name)} » déplacé dans ${esc(pretty(to))}.</div>`;loadFiles()}
 async function moveDir(p,parent){const to=(parent?parent+'/':'')+baseOf(p);if(to===p)return;const r=await act({action:'mvdir',dir:p,to});moveAnnots({dir:p},{dir:r.dir});if(folder===p||folder.startsWith(p+'/'))folder=r.dir+folder.slice(p.length);loadFiles()}
-$('#folders').addEventListener('click',e=>{
-  const t=e.target.closest('[data-tw]');if(t){const p=t.dataset.tw;openDirs.has(p)?openDirs.delete(p):openDirs.add(p);renderDocs();return}
-  if(e.target.closest('#newRoot')){editing='new:';renderDocs();return}
-  const b=e.target.closest('.fd');if(b){folder=b.dataset.fd;openDirs.add(folder);dq='';$('#dq').value='';editing='';renderDocs()}});
-$('#docTitle').addEventListener('click',e=>{const b=e.target.closest('.crumb');if(b){folder=b.dataset.fd;renderDocs()}});
+$('#docTitle').addEventListener('click',e=>{const b=e.target.closest('.crumb');if(b){folder=b.dataset.fd;dq='';$('#dq').value='';editing='';renderDocs()}});
 $('#newSub').addEventListener('click',()=>{editing='newsub';renderDocs()});
+$('#addFiles').addEventListener('click',()=>folder?$('#docFile').click():$('#sortFile').click());
 $('#dq').addEventListener('input',e=>{dq=e.target.value.trim();renderDocs()});
 $('#docFile').addEventListener('change',e=>{const l=[...e.target.files];e.target.value='';if(l.length)upload(l,folder)});
-const dz=$('#docDrop');
-dz.addEventListener('dragover',e=>{if(!e.dataTransfer.types.includes('Files'))return;e.preventDefault();dz.classList.add('over')});
-dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
-dz.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();dz.classList.remove('over');const l=[...e.dataTransfer.files];if(l.length)upload(l,folder)});
+document.querySelector('.dth').addEventListener('click',e=>{const b=e.target.closest('[data-sort]');if(!b)return;dsort=dsort.k===b.dataset.sort?{k:dsort.k,d:-dsort.d}:{k:b.dataset.sort,d:1};renderDocs()});
 // formulaires : nouveau dossier, renommer
 $('#v-docs').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,v=f.querySelector('input').value.trim();if(!v)return;
   try{
@@ -1364,7 +1389,7 @@ $('#v-docs').addEventListener('submit',async e=>{e.preventDefault();const f=e.ta
 $('#v-docs').addEventListener('keydown',e=>{if(e.key==='Escape'&&editing){editing='';renderDocs()}});
 $('#v-docs').addEventListener('focusout',e=>{const f=e.target.closest('form.ren,form.fnew');if(f&&!f.contains(e.relatedTarget))setTimeout(()=>{if(editing&&!document.activeElement.closest('form.ren,form.fnew')){editing='';renderDocs()}},150)});
 $('#docList').addEventListener('click',async e=>{
-  const o=e.target.closest('[data-open]');if(o&&!e.target.closest('.dacts,form')){folder=o.dataset.open;renderDocs();return}
+  const o=e.target.closest('[data-open]');if(o&&(o.classList.contains('go')||!e.target.closest('.dacts,form'))){folder=o.dataset.open;dq='';$('#dq').value='';editing='';renderDocs();return}
   const d=e.target.closest('[data-dact]');
   if(d&&d.tagName==='BUTTON'){const p=d.dataset.p;
     if(d.dataset.dact==='rename'){editing='d:'+p;renderDocs()}
@@ -1390,9 +1415,9 @@ $('#v-docs').addEventListener('dragover',e=>{const t=e.target.closest('[data-fd]
   if(dragged&&dragged.dir&&(t.dataset.fd===dragged.dir||t.dataset.fd.startsWith(dragged.dir+'/')))return;
   e.preventDefault();for(const x of document.querySelectorAll('.dropin'))if(x!==t)x.classList.remove('dropin');t.classList.add('dropin')});
 $('#v-docs').addEventListener('drop',e=>{const t=e.target.closest('[data-fd]');if(!t)return;e.preventDefault();e.stopPropagation();t.classList.remove('dropin');const to=t.dataset.fd;
-  if(dragged&&dragged.file){const [mat,name]=dragged.file.split('|');moveFile(mat,name,to)}
+  if(dragged&&dragged.file){const [mat,name]=dragged.file.split('|');if(to)moveFile(mat,name,to)}
   else if(dragged&&dragged.dir)moveDir(dragged.dir,to);
-  else{const l=[...e.dataTransfer.files];if(l.length)upload(l,to)}
+  else{const l=[...e.dataTransfer.files];if(l.length)to?upload(l,to):autoSort(l)}
   dragged=null});
 // ranger une fiche créée dans juris (.docx) dans le dossier de sa matière
 async function ficheToDrive(f){
@@ -1471,13 +1496,9 @@ $('#sortBtn').addEventListener('click',()=>$('#sortFile').click());
 // fichiers envoyés par « Ranger avec juris » (clic droit dans le Finder)
 const pullInbox=()=>{if(hasDrive&&document.visibilityState==='visible')fetch('/api/inbox/pending').then(r=>r.json()).then(j=>{if(j.names&&j.names.length)autoSortInbox(j.names)}).catch(()=>{})};
 setInterval(pullInbox,3000);addEventListener('focus',pullInbox);
-const sz=$('#sortDrop');
-sz.addEventListener('dragover',e=>{if(!e.dataTransfer.types.includes('Files'))return;e.preventDefault();sz.classList.add('over')});
-sz.addEventListener('dragleave',()=>sz.classList.remove('over'));
-sz.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();sz.classList.remove('over');autoSort([...e.dataTransfer.files])});
 // glisser un fichier n'importe où dans juris (hors zones de dépôt dédiées) = rangement automatique
 let dragDepth=0;
-const ownZone=t=>t&&t.closest&&t.closest('#docDrop,#sortDrop,#drop,[data-fd],#v-fiche .drop');
+const ownZone=t=>t&&t.closest&&t.closest('#drop,[data-fd],#v-fiche .drop');
 addEventListener('dragenter',e=>{if(!hasDrive||!e.dataTransfer.types.includes('Files'))return;dragDepth++;$('#dropAll').hidden=!!ownZone(e.target)});
 addEventListener('dragover',e=>{if(!hasDrive||!e.dataTransfer.types.includes('Files'))return;e.preventDefault();$('#dropAll').hidden=!!ownZone(e.target)});
 addEventListener('dragleave',()=>{if(--dragDepth<=0){dragDepth=0;$('#dropAll').hidden=true}});
@@ -1535,7 +1556,7 @@ $('#cGen').addEventListener('click',async e=>{
   const n=$('#cN').value;b.disabled=true;b.innerHTML='<span class="spin"></span>Mr. Profito prépare tes cartes…';$('#cMsg').innerHTML='';
   try{
     if(src.docs.length)Object.assign(src,await docOrText(src.docs[0].mat,src.docs[0].name));
-    const prompt=`Crée ${n} cartes de révision (question au recto, réponse au verso) pour une étudiante en droit, UNIQUEMENT à partir du contenu fourni : définitions, dates, auteurs, notions, mécanismes, distinctions, arrêts. Aucune information extérieure. Réponses courtes (1 à 3 phrases), exactes ; pour une définition, reprends les mots du cours. ${abrevLine()} Écris les mots en entier.
+    const prompt=`Crée EXACTEMENT ${n} cartes de révision (question au recto, réponse au verso), pas moins : couvre tout le contenu, une notion par carte, en variant les angles (définition, auteur, date, condition, effet, distinction, exemple). Seulement si le contenu est vraiment trop court pour en faire autant, fais-en le maximum possible sans te répéter. Public : une étudiante en droit. UNIQUEMENT à partir du contenu fourni : définitions, dates, auteurs, notions, mécanismes, distinctions, arrêts. Aucune information extérieure. Réponses courtes (1 à 3 phrases), exactes ; pour une définition, reprends les mots du cours. ${abrevLine()} Écris les mots en entier.
 Réponds uniquement avec un objet JSON : {"cartes":[{"q":"...","r":"..."}]}
 
 CONTENU :
@@ -1546,7 +1567,7 @@ ${src.text}
     if(!Array.isArray(r.cartes)||!r.cartes.length)throw new Error('aucune carte reçue');
     const deck='d'+Date.now(),now=Date.now();
     cartes=cartes.concat(r.cartes.filter(c=>c.q&&c.r).map((c,i)=>({id:deck+'-'+i,deck,deckName:src.label,mat:src.code,q:String(c.q),r:String(c.r),due:now,ivl:0,ease:2.5,step:0,reps:0})));
-    persist('cartes');renderCartes();$('#cMsg').innerHTML=`<div class="msg">${r.cartes.length} cartes créées. Tu peux réviser !</div>`;
+    persist('cartes');renderCartes();$('#cMsg').innerHTML=`<div class="msg">${r.cartes.length} cartes créées${r.cartes.length<+n?" (le document est court, c'est le maximum utile)":""}. Tu peux réviser !</div>`;
   }catch(err){$('#cMsg').innerHTML=`<div class="msg err">Génération impossible : ${esc(err.message)}</div>`}
   b.disabled=false;b.innerHTML='<svg class="i"><use href="#i-spark"/></svg>Générer';
 });
@@ -1560,7 +1581,7 @@ function renderCard(){
   $('#rvBtns').innerHTML=shown?[['Encore','again',0],['Difficile','hard',1],['Correct','good',2],['Facile','easy',3]].map(([l,k,g])=>`<button class="gr ${k}" data-g="${g}"><b>${l}</b><span>${human(schedule(c,g,now).due-now)}</span></button>`).join(''):'<button class="btn" id="rvShow" style="min-width:260px">Afficher la réponse <span class="mut small" style="color:inherit;opacity:.7">(espace)</span></button>';
 }
 function grade(g){
-  const c=cartes.find(x=>x.id===session.shift());if(!c)return;
+  const id=session.shift(),c=cartes.find(x=>x.id===id);if(!c){renderCard();return}
   Object.assign(c,schedule(c,g),{reps:(c.reps||0)+1});
   if(c.due-Date.now()<20*MIN)session.push(c.id);
   shown=false;persist('cartes');renderCard();
