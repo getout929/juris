@@ -182,7 +182,7 @@ function runClaude(prompt, tools, dirs = [], model = 'sonnet') {
   });
 }
 
-const KEYS = ['etat', 'fiches', 'cartes', 'annots'];
+const KEYS = ['etat', 'fiches', 'cartes', 'annots', 'chats'];
 async function readKey(k) { try { return JSON.parse(await readFile(path.join(data, k + '.json'), 'utf8')); } catch { return null; } }
 async function writeKey(k, v) {
   await mkdir(data, { recursive: true });
@@ -250,7 +250,7 @@ const server = http.createServer(async (req, res) => {
     if (u === '/api/version') return json(200, { version: META.version, pending });
     if (req.method === 'GET' && u === '/api/data') {
       await seedIfEmpty();
-      return json(200, { etat: await readKey('etat'), fiches: await readKey('fiches'), cartes: await readKey('cartes'), annots: await readKey('annots') });
+      return json(200, { etat: await readKey('etat'), fiches: await readKey('fiches'), cartes: await readKey('cartes'), annots: await readKey('annots'), chats: await readKey('chats') });
     }
     const m = u.match(/^\/api\/data\/(\w+)$/);
     if (req.method === 'PUT' && m && KEYS.includes(m[1])) {

@@ -280,6 +280,24 @@ textarea{min-height:200px;resize:vertical;line-height:1.5}
 .menu>button:hover{background:var(--soft)}
 .menu>button.danger{color:var(--dc)}.menu>button.sure{background:var(--dc-bg)}
 .menu label{display:grid;gap:4px;padding:6px 11px;font-size:12.5px;font-weight:700;color:var(--mut);margin:0}
+.sortdrop{background:linear-gradient(135deg,#1b2a4a,#2a3d66)!important;color:#f3eee6;border:0!important;margin:0 0 12px!important}
+.sortdrop b{color:#fff!important}.sortdrop span{color:#cdd3e1}.sortdrop .ic{background:var(--rose)!important;color:#1b2a4a!important}
+.sortdrop.over{outline:3px solid var(--rose);outline-offset:2px}
+.sorts{display:grid;gap:8px;margin-bottom:12px}.sorts:empty{display:none}
+.sortc{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 14px}
+.sortc .grow{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
+.sortc.ok{background:color-mix(in srgb,var(--c,#7c8aa5) 7%,#fff);border-color:color-mix(in srgb,var(--c,#7c8aa5) 22%,#fff)}
+.sortc.err{background:var(--dc-bg)}
+.sortc .mc{font-size:11px;font-weight:800;color:var(--c);background:#fff;border-radius:999px;padding:1px 8px;border:1px solid color-mix(in srgb,var(--c,#7c8aa5) 25%,#fff)}
+.sortc .crumb{color:var(--ink);font-weight:700;text-decoration:underline}
+.dropall{position:fixed;inset:0;z-index:60;background:rgb(27 42 74/.55);backdrop-filter:blur(4px);display:grid;place-items:center;pointer-events:none}
+.dropall>div{background:var(--bg);border:3px dashed var(--rose-ink);border-radius:28px;padding:40px 56px;display:grid;justify-items:center;gap:8px;text-align:center}
+.dropall svg{width:40px;height:40px;color:var(--rose-ink)}.dropall b{font-size:24px}.dropall span{color:var(--mut)}
+.convs{display:grid;gap:4px;margin-bottom:6px;max-height:260px;overflow:auto}
+.conv{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;cursor:pointer;font-size:14px;font-weight:600}
+.conv:hover{background:var(--soft)}.conv.on{background:var(--rose);color:#1b2a4a}
+.conv .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.conv .ct{font-size:12px;color:var(--mut)}
+.conv .x{border:0;background:none;color:var(--mut);font-size:16px;width:26px;height:26px;border-radius:8px}.conv .x.sure{width:auto;font-size:12px;background:var(--dc-bg);color:var(--dc)}
 .dacts .menu select{max-width:none;width:100%;font-weight:500;color:var(--ink)}
 .fd{display:flex;align-items:center;gap:10px;border:0;background:transparent;border-radius:12px;padding:10px 12px;min-height:44px;text-align:left;font-weight:600;font-size:14.5px;color:var(--ink)}
 .fd svg{color:var(--c)}.fd .grow{flex:1}.fd .ct{font-size:12.5px;color:var(--mut);font-weight:700}
@@ -589,6 +607,9 @@ body.reading main{max-width:none}
         <aside class="card fds" id="folders"></aside>
         <div>
           <div class="dayhead dochead"><h2 id="docTitle" class="crumbs"></h2><div id="docTools"><button class="btn ghost" id="newSub">+ Sous-dossier</button></div></div>
+          <label class="drop sortdrop" id="sortDrop" for="sortFile"><span class="ic"><svg class="i"><use href="#i-spark"/></svg></span><span><b>Ranger automatiquement</b>Glisse un fichier ici (ou n'importe où dans juris) : Mr. Profito devine ce que c'est et le range au bon endroit.</span></label>
+          <input type="file" id="sortFile" multiple hidden>
+          <div class="sorts" id="sortList"></div>
           <label class="drop" id="docDrop" for="docFile" style="margin:0 0 14px"><span class="ic"><svg class="i"><use href="#i-up"/></svg></span><span><b>Ajouter des fichiers dans ce dossier</b>PDF, diapos, Word, photos… glisser-déposer ou clic</span></label>
           <input type="file" id="docFile" multiple hidden>
           <div id="docMsg"></div>
@@ -598,10 +619,12 @@ body.reading main{max-width:none}
     </section>
 
     <section class="view" id="v-tuteur">
-      <div class="top"><div><p class="mut small" style="margin:0 0 4px">Pose tes questions à Mr. Profito, à l'écrit ou à l'oral</p><h1>Objection !</h1></div><button class="btn ghost" id="newChat">Nouvelle conversation</button></div>
+      <div class="top"><div><p class="mut small" style="margin:0 0 4px">Pose tes questions à Mr. Profito, à l'écrit ou à l'oral</p><h1>Objection !</h1></div><button class="btn ghost" id="newChat">Effacer cette conversation</button></div>
       <div class="tgrid">
         <aside class="card">
-          <label for="ctx" style="margin-top:0">Sur quelle fiche ?</label>
+          <span class="lbl" style="margin-top:0">Tes conversations</span>
+          <div class="convs" id="convs"></div>
+          <label for="ctx">Nouvelle conversation sur…</label>
           <select id="ctx"></select>
           <span class="lbl">Idées</span>
           <div class="quick" id="quick">
@@ -722,6 +745,7 @@ body.reading main{max-width:none}
 <button class="fab" id="fab" aria-label="Demander à Mr. Profito"><svg class="i"><use href="#i-chat"/></svg><span>Demander à Mr. Profito</span></button>
 <div class="drawer" id="drawer" hidden><div class="dhead"><div class="av">P</div><b class="grow">Mr. Profito</b><button class="btn ghost" id="drawerClose" aria-label="Fermer">×</button></div><select id="ctx2" aria-label="Sur quelle fiche ?"></select><div id="drawerSlot"></div></div>
 <div class="selbar" id="selBar" hidden></div>
+<div class="dropall" id="dropAll" hidden><div><svg class="i"><use href="#i-spark"/></svg><b>Lâche ton fichier</b><span>Mr. Profito le range au bon endroit</span></div></div>
 <div class="tmbox" id="tmBox" hidden><span class="small mut" id="tmMode"></span><b id="tmTime"></b><div class="seg2"><button class="btn" id="tmPlay"></button><button class="btn ghost" id="tmSkip">Passer</button><button class="btn ghost" id="tmReset">↺</button></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -745,8 +769,8 @@ const cvars=c=>`--c:${colorOf(c)};--c-bg:color-mix(in srgb,${colorOf(c)} 15%,var
 // ---------- stockage : base de Claude si publié, sinon ce navigateur ----------
 const LS={get(k){try{return JSON.parse(localStorage.getItem('juris-'+k))}catch{return null}},set(k,v){try{localStorage.setItem('juris-'+k,JSON.stringify(v))}catch{}}};
 async function load(){
-  S={...DEF,...(LS.get('etat')||{})};fiches=LS.get('fiches')||[];cartes=LS.get('cartes')||[];annots=LS.get('annots')||{};renderAll();
-  if(!window.claude){try{const r=await fetch('/api/data');if(r.ok){const j=await r.json();local=true;if(j.etat)S={...DEF,...j.etat};if(j.fiches)fiches=j.fiches.list||[];if(j.cartes)cartes=j.cartes.list||[];if(j.annots)annots=j.annots.map||{};$('#store').textContent='Enregistrées sur ton ordinateur';renderAll()}}catch(e){}return}
+  S={...DEF,...(LS.get('etat')||{})};fiches=LS.get('fiches')||[];cartes=LS.get('cartes')||[];annots=LS.get('annots')||{};chats=LS.get('chats')||{};renderAll();
+  if(!window.claude){try{const r=await fetch('/api/data');if(r.ok){const j=await r.json();local=true;if(j.etat)S={...DEF,...j.etat};if(j.fiches)fiches=j.fiches.list||[];if(j.cartes)cartes=j.cartes.list||[];if(j.annots)annots=j.annots.map||{};if(j.chats)chats=j.chats.map||{};$('#store').textContent='Enregistrées sur ton ordinateur';renderAll()}}catch(e){}return}
   try{
     const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!d||!u)return;
     uid=await u.id();db=d;const col=db.collection('data/users/'+uid);
@@ -754,12 +778,13 @@ async function load(){
     const f=await col.doc('fiches').get();if(f&&f.list)fiches=f.list;
     const cc=await col.doc('cartes').get();if(cc&&cc.list)cartes=cc.list;
     const an=await col.doc('annots').get();if(an&&an.map)annots=an.map;
+    const ch=await col.doc('chats').get();if(ch&&ch.map)chats=ch.map;
     $('#store').textContent='Enregistrées dans ton compte Claude';renderAll();
   }catch(err){console.warn(err)}
 }
 async function persist(k){
-  const val=k==='etat'?S:k==='annots'?{map:annots}:{list:k==='fiches'?fiches:cartes};
-  LS.set(k,k==='etat'?S:k==='annots'?annots:val.list);
+  const MAPS={annots,chats},val=k==='etat'?S:MAPS[k]?{map:MAPS[k]}:{list:k==='fiches'?fiches:cartes};
+  LS.set(k,k==='etat'?S:MAPS[k]?MAPS[k]:val.list);
   if(local)try{await fetch('/api/data/'+k,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(val)})}catch(e){console.warn(e)}
   if(db)try{await db.collection('data/users/'+uid).doc(k).set(val)}catch(e){console.warn(e)}
 }
@@ -961,7 +986,7 @@ $('#thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');
 $('#file').addEventListener('change',e=>addFiles([...e.target.files]));
 drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
 drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
-drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');addFiles([...e.dataTransfer.files])});
+drop.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();drop.classList.remove('over');addFiles([...e.dataTransfer.files])});
 
 // texte balisé -> morceaux {t,c} (c : n a d w c i)
 function tokens(s){
@@ -1054,7 +1079,14 @@ $('#list').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else sureDelete(b,()=>{fiches=fiches.filter(x=>x.id!==id);persist('fiches');renderList()})});
 
 // ---------- tuteur (écrit + oral) ----------
-let chat=[],ctxId='',oral=false,busy=false;
+let chat=[],ctxId='',oral=false,busy=false,chats={};
+// une conversation par fiche ou document (et une pour les questions libres), gardée en mémoire
+function openCtx(id){ctxId=id||'';chat=chats[ctxId]=chats[ctxId]||[];renderConvs()}
+function convLabel(k){if(!k)return 'Questions libres';if(k.startsWith('doc:'))return k.slice(4).split('|')[1].replace(/\.[^.]+$/,'');const f=ctxList().find(x=>x.id===k);return f?String(f.titre).replace(/^FICHE DE RÉVISION – /,''):'Fiche supprimée'}
+function renderConvs(){const box=$('#convs');if(!box)return;
+  const K=Object.keys(chats).filter(k=>chats[k].length).sort((a,b)=>((chats[b].at(-1)||{}).at||0)-((chats[a].at(-1)||{}).at||0));
+  box.innerHTML=K.length?K.map(k=>`<div class="conv${k===ctxId?' on':''}" data-conv="${esc(k)}"><svg class="i"><use href="#i-chat"/></svg><span class="grow">${esc(convLabel(k))}</span><span class="ct">${Math.ceil(chats[k].length/2)}</span><button class="x" data-cdel="${esc(k)}" aria-label="Effacer cette conversation">×</button></div>`).join(''):'<p class="small mut" style="margin:0">Tes conversations apparaîtront ici, une par cours.</p>'}
+function saveChats(){for(const k in chats){if(!chats[k].length)delete chats[k];else if(chats[k].length>200)chats[k].splice(0,chats[k].length-200)}persist('chats');renderConvs()}
 const plain=s=>tokens(s).map(x=>x.t).join('');
 const ficheText=f=>f.titre+'\n\n'+f.parties.map(p=>p.titre+'\n'+(p.colonnes?(p.lignes||[]).map(r=>r.map(plain).join(' | ')).join('\n'):(p.blocs||[]).map(b=>plain(b.t)).join('\n'))).join('\n\n');
 const ctxList=()=>{const L=[...fiches];if(fiche&&!L.some(f=>f.id===fiche.id))L.unshift(fiche);return L};
@@ -1082,7 +1114,7 @@ function renderChat(){
 }
 async function send(q){
   q=q.trim();if(!q||busy)return;busy=true;$('#q').value='';autoH();
-  chat.push({role:'user',text:q},{role:'assistant',text:''});renderChat();logActivity();
+  chat.push({role:'user',text:q,at:Date.now()},{role:'assistant',text:'',at:Date.now()});renderChat();logActivity();
   const f=ctxList().find(x=>x.id===ctxId);
   const doc=ctxId.startsWith('doc:')?ctxId.slice(4).split('|'):null;
   let docs=doc?[{mat:doc[0],name:doc[1]}]:[];
@@ -1096,7 +1128,7 @@ async function send(q){
     if(window.claude){sample=sample||await claude.use('sample');}
     if(sample&&!docs.length){const r=await sample(hist,{cache:false,onText:({text})=>{last.text=text;renderChat()}});text=r.text}
     else text=await ask(TUTOR+'\n'+(oral?TUTOR_ORAL:TUTOR_ECRIT)+'\n\n'+ctx+'\n\nConversation jusqu\'ici (derniers échanges) :\n'+chat.slice(-13,-1).map(m=>(m.role==='user'?'Étudiante : ':'Tuteur : ')+m.text).join('\n')+'\n\nRéponds au dernier message de l\'étudiante, en tant que tuteur, sans préfixe.',[],docs);
-    last.text=text.trim();renderChat();
+    last.text=text.trim();last.at=Date.now();renderChat();saveChats();
     if(oral)speak(last.text);
   }catch(e){last.text="Je n'ai pas pu répondre : "+e.message;renderChat()}
   busy=false;
@@ -1105,9 +1137,10 @@ $('#chatForm').addEventListener('submit',e=>{e.preventDefault();send($('#q').val
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send($('#q').value)}});
 const autoH=()=>{const q=$('#q');q.style.height='auto';q.style.height=Math.min(q.scrollHeight,160)+'px'};
 $('#q').addEventListener('input',autoH);
-$('#ctx').addEventListener('change',e=>{ctxId=e.target.value;chat=[];renderChat()});
+$('#ctx').addEventListener('change',e=>{openCtx(e.target.value);renderChat()});
 $('#quick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)send(b.dataset.q||b.textContent)});
-$('#newChat').addEventListener('click',()=>{chat=[];stopSpeak();renderChat()});
+$('#newChat').addEventListener('click',()=>{chat.length=0;stopSpeak();saveChats();renderChat()});
+$('#convs').addEventListener('click',e=>{const d=e.target.closest('[data-cdel]');if(d){sureDelete(d,()=>{delete chats[d.dataset.cdel];if(d.dataset.cdel===ctxId)openCtx(ctxId);saveChats();renderChat()});return}const c=e.target.closest('[data-conv]');if(c){openCtx(c.dataset.conv);renderCtx();renderChat()}});
 $('#thread').addEventListener('click',e=>{const b=e.target.closest('.say');if(b)speak(chat[+b.dataset.say].text)});
 $('#oral').addEventListener('change',e=>{oral=e.target.checked;if(!oral)stopSpeak()});
 $('#voix').addEventListener('change',e=>{S.voix=e.target.value;persist('etat')});
@@ -1316,7 +1349,7 @@ $('#docFile').addEventListener('change',e=>{const l=[...e.target.files];e.target
 const dz=$('#docDrop');
 dz.addEventListener('dragover',e=>{if(!e.dataTransfer.types.includes('Files'))return;e.preventDefault();dz.classList.add('over')});
 dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
-dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');const l=[...e.dataTransfer.files];if(l.length)upload(l,folder)});
+dz.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();dz.classList.remove('over');const l=[...e.dataTransfer.files];if(l.length)upload(l,folder)});
 // formulaires : nouveau dossier, renommer
 $('#v-docs').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,v=f.querySelector('input').value.trim();if(!v)return;
   try{
@@ -1336,7 +1369,7 @@ $('#docList').addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||b.tagName==='SELECT')return;const [mat,name]=b.dataset.k.split('|');
   if(b.dataset.act==='delete')return sureDelete(b,async()=>{await act({action:'delete',mat,name});loadFiles()});
   if(b.dataset.act==='rename'){editing='f:'+mat+'|'+name;renderDocs();return}
-  if(b.dataset.act==='ask'){ctxId='doc:'+mat+'|'+name;chat=[];location.hash='tuteur';return}
+  if(b.dataset.act==='ask'){openCtx('doc:'+mat+'|'+name);location.hash='tuteur';return}
   if(b.dataset.act==='read'){openRead({mat,name});return}
   act({action:b.dataset.act,mat,name});
 });
@@ -1365,6 +1398,82 @@ async function ficheToDrive(f){
   const r=await fetch('/api/files?mat='+encodeURIComponent(mat)+'&name='+encodeURIComponent(fname(f)),{method:'POST',body:blob});
   loadFiles();return r.ok;
 }
+
+// ---------- rangement automatique : elle glisse un fichier, Mr. Profito devine ce que c'est et où le ranger ----------
+const INBOX='À ranger';
+let sorts=[];
+const sortId=()=>'s'+Date.now()+Math.random().toString(36).slice(2,6);
+function renderSorts(){
+  const box=$('#sortList');if(!box)return;
+  box.innerHTML=sorts.map(x=>{
+    const where=x.dest?pretty(x.dest):'';
+    if(x.state==='busy')return `<div class="sortc"><span class="spin"></span><div class="grow"><b>${esc(x.orig)}</b><span class="small mut">Mr. Profito regarde ce que c'est…</span></div></div>`;
+    if(x.state==='err')return `<div class="sortc err"><div class="grow"><b>${esc(x.orig)}</b><span class="small">Je n'ai pas su le ranger (${esc(x.msg)}). Il t'attend dans « ${INBOX} ».</span></div><button class="x" data-sx="${x.id}" aria-label="Fermer">×</button></div>`;
+    return `<div class="sortc ok" style="${cvars(codeOfFolder(x.dest))}"><span class="ext dirx"><svg class="i"><use href="#i-folder"/></svg></span>
+      <div class="grow"><b>${esc(x.name)}</b><span class="small">${x.type?`<span class="mc">${esc(x.type)}</span> `:''}rangé dans <button class="crumb" data-fd="${esc(x.dest)}">${esc(where)}</button>${x.name!==x.orig?` · renommé (avant : ${esc(x.orig)})`:''}</span>${x.why?`<span class="small mut">${esc(x.why)}</span>`:''}</div>
+      <div class="dacts"><select data-smove="${x.id}" aria-label="Mettre ailleurs"><option value="">Mettre ailleurs…</option>${moveOptions()}</select><button class="btn ghost" data-sundo="${x.id}">Annuler</button><button class="x" data-sx="${x.id}" aria-label="Fermer">×</button></div></div>`}).join('');
+}
+async function autoSort(list){
+  if(!hasDrive||!list.length)return;
+  if(location.hash!=='#docs')location.hash='docs';
+  const items=list.map(f=>({id:sortId(),file:f,orig:f.name,state:'busy'}));sorts=items.concat(sorts).slice(0,12);renderSorts();
+  for(const x of items){
+    try{
+      const up=await fetch('/api/files?mat='+encodeURIComponent(INBOX)+'&name='+encodeURIComponent(x.file.name),{method:'POST',body:x.file}).then(r=>r.json());
+      if(up.error)throw new Error(up.error);x.inbox=up.name;await loadFiles();
+      // ce que Claude regarde : le début du texte, ou la photo elle-même
+      let text=await docText(INBOX,x.inbox),images=[];
+      if(!text&&isImg(x.file)&&x.file.size<8e6)images=[await asURL(x.file)];
+      const F=folders().filter(p=>p!==INBOX);
+      const prompt=`Tu ranges les documents de cours d'une étudiante en droit. Voici un fichier qu'elle vient d'ajouter. Dis où le ranger.
+Matières : ${S.matieres.map(m=>m.code+' = '+m.nom).join(' ; ')||'aucune'}.
+Dossiers existants (chemins avec « / ») :
+${F.map(p=>'- '+p).join('\n')}
+
+Règles :
+- Choisis de préférence un dossier existant, le plus précis qui convient (ex. un sous-dossier « TD » ou « Séance 3 » s'il existe).
+- Tu peux proposer UN nouveau sous-dossier dans le dossier d'une matière si ça suit clairement l'organisation existante ou un usage évident (ex. « Droit constitutionnel/TD », « Histoire du droit/Annales »). Jamais plus de 2 niveaux sous la matière.
+- Si la matière est impossible à deviner : « Autres ».
+- Nom : garde le nom d'origine s'il est déjà parlant. S'il ne veut rien dire (IMG_1234, scan, Document (3), sans titre…), propose un nom court et clair en français, lisible avec des espaces (ex. « TD 4 – La monarchie absolue »), en gardant l'extension « .${extOf(x.file.name)} ».
+- Type : un mot ou deux parmi Cours, TD, Plaquette, Annale, Sujet, Correction, Fiche, Arrêt, Texte de loi, Article, Méthodo, Planning, Photo de notes, Autre.
+Réponds uniquement avec un objet JSON : {"dossier":"chemin exact","nom":"nom du fichier","type":"...","raison":"une phrase courte"}
+
+NOM DU FICHIER : ${x.file.name}
+${text?'DÉBUT DU CONTENU :\n"""\n'+text.slice(0,3500)+'\n"""':images.length?'(c\'est une photo : regarde-la)':'(contenu illisible : décide d\'après le nom)'}`;
+      const r=parseJSON(await ask(prompt,images,[],'haiku'));
+      let dest=String(r.dossier||'').split('/').map(s=>s.trim()).filter(Boolean).join('/')||AUTRES;
+      if(!F.includes(dest)){const top=top0(dest);if(!F.includes(top)||dest.split('/').length>3)dest=F.includes(top)?top:AUTRES}
+      let name=x.inbox;
+      const mv=await act({action:'move',mat:INBOX,name:x.inbox,to:dest});name=mv.name;
+      const want=String(r.nom||'').trim();
+      if(want&&want!==name&&extOf(want)===extOf(name)){const rn=await act({action:'rename',mat:dest,name,to:want});name=rn.name}
+      Object.assign(x,{state:'ok',dest,name,type:String(r.type||'').slice(0,20),why:String(r.raison||'').slice(0,140)});
+      folder=dest;
+    }catch(e){Object.assign(x,{state:'err',msg:e.message})}
+    renderSorts();await loadFiles();
+  }
+  logActivity();
+}
+$('#sortList').addEventListener('click',async e=>{
+  const c=e.target.closest('.crumb');if(c){folder=c.dataset.fd;renderDocs();return}
+  const xb=e.target.closest('[data-sx]');if(xb){sorts=sorts.filter(s=>s.id!==xb.dataset.sx);renderSorts();return}
+  const u=e.target.closest('[data-sundo]');if(u){const x=sorts.find(s=>s.id===u.dataset.sundo);if(!x)return;
+    try{const r=await act({action:'move',mat:x.dest,name:x.name,to:INBOX});if(r.name!==x.orig)await act({action:'rename',mat:INBOX,name:r.name,to:x.orig});sorts=sorts.filter(s=>s!==x);folder=INBOX;renderSorts();loadFiles()}catch(err){}}
+});
+$('#sortList').addEventListener('change',async e=>{const s=e.target.closest('[data-smove]');if(!s||!s.value)return;const x=sorts.find(v=>v.id===s.dataset.smove);if(!x)return;
+  try{const r=await act({action:'move',mat:x.dest,name:x.name,to:s.value});Object.assign(x,{dest:s.value,name:r.name,why:'Déplacé par toi.'});folder=s.value;renderSorts();loadFiles()}catch(err){}});
+$('#sortFile').addEventListener('change',e=>{const l=[...e.target.files];e.target.value='';autoSort(l)});
+const sz=$('#sortDrop');
+sz.addEventListener('dragover',e=>{if(!e.dataTransfer.types.includes('Files'))return;e.preventDefault();sz.classList.add('over')});
+sz.addEventListener('dragleave',()=>sz.classList.remove('over'));
+sz.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();sz.classList.remove('over');autoSort([...e.dataTransfer.files])});
+// glisser un fichier n'importe où dans juris (hors zones de dépôt dédiées) = rangement automatique
+let dragDepth=0;
+const ownZone=t=>t&&t.closest&&t.closest('#docDrop,#sortDrop,#drop,[data-fd],#v-fiche .drop');
+addEventListener('dragenter',e=>{if(!hasDrive||!e.dataTransfer.types.includes('Files'))return;dragDepth++;$('#dropAll').hidden=!!ownZone(e.target)});
+addEventListener('dragover',e=>{if(!hasDrive||!e.dataTransfer.types.includes('Files'))return;e.preventDefault();$('#dropAll').hidden=!!ownZone(e.target)});
+addEventListener('dragleave',()=>{if(--dragDepth<=0){dragDepth=0;$('#dropAll').hidden=true}});
+addEventListener('drop',e=>{dragDepth=0;$('#dropAll').hidden=true;if(!hasDrive||ownZone(e.target)||!e.dataTransfer||!e.dataTransfer.files.length)return;e.preventDefault();autoSort([...e.dataTransfer.files])});
 
 // ---------- sources communes (fiches + documents) ----------
 function sourceOptions(sel){
@@ -1528,7 +1637,7 @@ $('#tSave').addEventListener('click',async e=>{
   b.disabled=false;
 });
 $('#tFiche').addEventListener('click',()=>{const code=codeOfFolder($('#tFold').value);if(code)$('#mat').value=code;$('#notes').value='[Transcription automatique d\'un cours oral : certains mots peuvent être mal reconnus, signale-les avec ⚠ au lieu de deviner.]\n\n'+$('#tText').value.trim();location.hash='fiche'});
-$('#tAsk').addEventListener('click',()=>{if(!tLast)return;ctxId=tLast;chat=[];location.hash='tuteur'});
+$('#tAsk').addEventListener('click',()=>{if(!tLast)return;openCtx(tLast);location.hash='tuteur'});
 
 // ---------- depuis Documents : « Créer… » ----------
 let srcDocs=[];
@@ -1594,7 +1703,7 @@ async function openRead(o){
   const same=readCtx&&readCtx.key===key;
   readCtx={key,kind,fiche:o.fiche,mat:o.mat||(f?(S.matieres.find(m=>m.code===f.mat)||{}).nom||'Autres':''),name:o.name,
     label:f?String(f.titre).replace(/^FICHE DE RÉVISION – /,''):o.name.replace(/\.[^.]+$/,'')};
-  if(!same){chat=[];ctxId=o.fiche||('doc:'+o.mat+'|'+o.name)}
+  if(!same)openCtx(o.fiche||('doc:'+o.mat+'|'+o.name));
   $('#rTitle').textContent=readCtx.label;$('#rExport').hidden=kind!=='html';$('#rNote').hidden=false;
   $('#rChatDoc').textContent=readCtx.label;
   location.hash='lire';renderChat();
@@ -1627,7 +1736,7 @@ async function docText(mat,name){
       t=out.join('\n\n')}
     else if(EDITABLE.includes(e)){const r=await fetch('/api/html',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mat,name})}).then(x=>x.json());if(r.html){const d=document.createElement('div');d.innerHTML=r.html;t=d.innerText}}
   }catch(e){t=null}
-  if(t&&t.replace(/\s|\[page \d+\]/g,'').length<200)t=null; // PDF scanné (images) : Claude lira le fichier
+  if(t&&t.replace(/\s|\[page \d+\]/g,'').length<(extOf(name)==='pdf'?200:15))t=null; // PDF scanné (images) : Claude lira le fichier
   if(t)t=t.slice(0,80000);textCache.set(k,t);return t;
 }
 async function docOrText(mat,name){const t=await docText(mat,name);return t?{text:t,docs:[]}:{text:'(le document joint)',docs:[{mat,name}]}}
@@ -1756,13 +1865,13 @@ function placeChat(){
   const th=$('#thread');th.scrollTop=th.scrollHeight;
 }
 function openDrawer(){
-  if(location.hash==='#fiche'&&fiche&&ctxId!==fiche.id){ctxId=fiche.id;chat=[]}
+  if(location.hash==='#fiche'&&fiche&&ctxId!==fiche.id)openCtx(fiche.id);
   $('#drawer').hidden=false;renderCtx();$('#ctx2').innerHTML=$('#ctx').innerHTML;$('#ctx2').value=$('#ctx').value;renderChat();placeChat();$('#q').focus();
 }
 function closeDrawer(){$('#drawer').hidden=true;placeChat()}
 $('#fab').addEventListener('click',openDrawer);
 $('#drawerClose').addEventListener('click',closeDrawer);
-$('#ctx2').addEventListener('change',e=>{ctxId=e.target.value;chat=[];renderChat()});
+$('#ctx2').addEventListener('change',e=>{openCtx(e.target.value);renderChat()});
 addEventListener('hashchange',()=>{if(location.hash==='#lire'||location.hash==='#tuteur')$('#drawer').hidden=true;$('#selBar').hidden=true;
   if(location.hash==='#lire'&&!readCtx)location.hash='docs';placeChat();renderChat()});
 
@@ -1771,8 +1880,8 @@ const VIEWS=['accueil','planning','fiche','fiches','cartes','audio','docs','tute
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'accueil';
   for(const s of document.querySelectorAll('.view'))s.classList.toggle('on',s.id==='v-'+v);
   for(const a of document.querySelectorAll('.side a'))a.classList.toggle('on',a.dataset.v===v);document.body.classList.toggle('reading',v==='lire')}
-function renderAll(){renderVoices();renderExamens();renderCal();renderPlanning();renderList();renderCtx();renderHome();renderCartes();renderAudio()}
-addEventListener('hashchange',()=>{route();if(location.hash==='#tuteur'){renderCtx();renderChat()}if(location.hash==='#docs')loadFiles();if(location.hash==='#cartes')renderCartes();if(location.hash==='#audio')renderAudio();if(location.hash==='#accueil'||!location.hash)renderHome()});if(location.hash==='#lire')history.replaceState(null,'','#docs');route();renderChat();placeChat();load();loadFiles();
+function renderAll(){renderVoices();openCtx(ctxId);renderExamens();renderCal();renderPlanning();renderList();renderCtx();renderHome();renderCartes();renderAudio()}
+addEventListener('hashchange',()=>{route();if(location.hash==='#tuteur'){renderCtx();renderChat()}if(location.hash==='#docs')loadFiles();if(location.hash==='#cartes')renderCartes();if(location.hash==='#audio')renderAudio();if(location.hash==='#accueil'||!location.hash)renderHome()});if(location.hash==='#lire')history.replaceState(null,'','#docs');route();openCtx('');renderChat();placeChat();load();loadFiles();
 }
 </script>
 </body>
