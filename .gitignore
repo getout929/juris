@@ -1,0 +1,6 @@
+# données et fichiers personnels : jamais publiés
+data/
+prive/
+.claude-work/
+*.bak
+.DS_Store

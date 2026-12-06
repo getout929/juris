@@ -1,0 +1,5 @@
+{
+ "version": 1,
+ "source": "https://raw.githubusercontent.com/getout929/juris/main/",
+ "files": ["index.html", "server.mjs", "icon.png", "vendor/pdf.min.js", "vendor/pdf.worker.min.js"]
+}

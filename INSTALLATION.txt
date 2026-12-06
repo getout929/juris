@@ -1,0 +1,28 @@
+juris. — installation (une seule fois, environ 10 minutes)
+==========================================================
+
+juris tourne sur ton ordinateur et utilise TON abonnement Claude (via Claude Code).
+Tes fiches et ton planning restent dans le dossier « data » de ce dossier.
+
+1. Installer Node.js
+   - Va sur https://nodejs.org, télécharge la version « LTS » et installe-la (suivant, suivant…).
+
+2. Installer Claude Code
+   - Suis les instructions d'installation sur https://claude.com/claude-code
+     (sur Windows : PowerShell ; sur Mac : Terminal).
+
+3. Connecter Claude Code à ton compte Claude
+   - Ouvre un terminal (Windows : « PowerShell » ; Mac : « Terminal »), tape :  claude
+   - Choisis la connexion avec ton compte Claude (ton abonnement), valide dans le navigateur.
+   - Quand c'est fait, tape /exit pour quitter.
+
+4. Lancer juris
+   - Windows : double-clique sur « Lancer juris.bat »
+   - Mac : double-clique sur « Lancer juris.command »
+     (la 1re fois, si le Mac bloque : clic droit > Ouvrir > Ouvrir)
+   - Ton navigateur s'ouvre sur juris. Laisse la petite fenêtre noire ouverte pendant que tu travailles.
+
+Astuces
+   - Pour le micro et la voix du tuteur, utilise Chrome ou Edge et autorise le micro.
+   - Sauvegarde : copie de temps en temps le dossier « data » (sur une clé, OneDrive, etc.).
+   - Si un message dit que Claude Code n'est pas connecté : refais l'étape 3.
