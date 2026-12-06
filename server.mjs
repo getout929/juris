@@ -134,7 +134,7 @@ async function makePodcast({ titre, mat, lignes }) {
     const worker = async () => { while (next < lignes.length) { const i = next++; const l = lignes[i];
       const txt = path.join(tmp, i + '.txt'), out = path.join(tmp, i + '.wav');
       await writeFile(txt, String(l.t || ''));
-      await run('say', ['-v', l.v === 'B' ? v.B : v.A, '-r', '185', '-f', txt, '-o', out, '--data-format=LEI16@22050']);
+      await run('say', ['-v', l.v === 'B' ? v.B : v.A, '-r', '205', '-f', txt, '-o', out, '--data-format=LEI16@22050']);
       parts[i] = pcm(await readFile(out)); } };
     await Promise.all([1, 2, 3, 4].map(worker));
     const gap = Buffer.alloc(Math.round(22050 * 0.35) * 2);
@@ -147,7 +147,7 @@ async function makePodcast({ titre, mat, lignes }) {
   } finally { rm(tmp, { recursive: true, force: true }).catch(() => {}); }
 }
 
-async function askClaude(prompt, images = [], docs = []) {
+async function askClaude(prompt, images = [], docs = [], model = 'sonnet') {
   let up = null, tools = '';
   const dirs = [];
   if (docs.length) {
@@ -160,13 +160,15 @@ async function askClaude(prompt, images = [], docs = []) {
     tools = 'Read'; // lecture seule, pour regarder les photos
     prompt = 'Les photos ou PDF de son cours sont dans ces fichiers, dans l\'ordre ; ouvre chacun avec l\'outil Read avant de répondre :\n' + s.files.join('\n') + '\n\n' + prompt;
   }
-  try { return await runClaude(prompt, tools, dirs); } finally { if (up) rm(up, { recursive: true, force: true }).catch(() => {}); }
+  try { return await runClaude(prompt, tools, dirs, model); } finally { if (up) rm(up, { recursive: true, force: true }).catch(() => {}); }
 }
 
-function runClaude(prompt, tools, dirs = []) {
+// Mode allégé : sans le contexte habituel de Claude Code (outils, réglages, extensions), une demande coûte ~40 fois moins sur l'abonnement.
+const LEAN = ['--system-prompt', "Tu es l'assistant de révision intégré à juris, une app pour une étudiante en droit. Suis exactement les consignes du message. Réponds en français.", '--strict-mcp-config', '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence'];
+function runClaude(prompt, tools, dirs = [], model = 'sonnet') {
   return new Promise((resolve, reject) => {
     // Pas d'outil (ou seulement la lecture des photos) : Claude lit ce qu'on lui envoie et répond.
-    const p = spawn('claude', ['-p', '--output-format', 'text', '--model', 'sonnet', '--tools', tools, ...dirs.flatMap(d => ['--add-dir', d])], { cwd: work, shell: win });
+    const p = spawn('claude', ['-p', '--output-format', 'text', '--model', model === 'haiku' ? 'haiku' : 'sonnet', ...(win ? [] : LEAN), '--tools', tools, ...dirs.flatMap(d => ['--add-dir', d])], { cwd: work, shell: win });
     let out = '', err = '';
     p.stdout.on('data', d => (out += d));
     p.stderr.on('data', d => (err += d));
@@ -199,7 +201,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && u === '/api/claude') {
       let body = ''; for await (const c of req) body += c;
       const b = JSON.parse(body);
-      return json(200, { text: await askClaude(b.prompt, Array.isArray(b.images) ? b.images.slice(0, 12) : [], Array.isArray(b.docs) ? b.docs.slice(0, 3) : []) });
+      return json(200, { text: await askClaude(b.prompt, Array.isArray(b.images) ? b.images.slice(0, 12) : [], Array.isArray(b.docs) ? b.docs.slice(0, 3) : [], b.model) });
     }
     if (u === '/api/podcast' && req.method === 'POST') {
       let body = ''; for await (const c of req) body += c;

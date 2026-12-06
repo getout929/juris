@@ -390,6 +390,7 @@ body.reading main{max-width:none}
 .drawer{max-width:100vw}
 #drawerSlot .chat{width:100%}
 .hello i{display:block;margin-top:8px;font-size:13.5px}
+.vrow{margin-top:4px}.vrow label{margin-top:10px}
 @media(min-width:1600px){.app{grid-template-columns:270px minmax(0,1fr)}}
 @media(max-width:1180px){.app{grid-template-columns:200px minmax(0,1fr)}aside.side{padding:22px 12px}.side a{gap:10px;padding:10px}}
 @media(max-width:820px){
@@ -611,6 +612,8 @@ body.reading main{max-width:none}
             <button type="button">Fais-moi une question-réponse courte type partiel</button>
           </div>
           <label class="switch"><input type="checkbox" id="oral"><span></span>Mode oral : lire les réponses à voix haute</label>
+          <div class="row2 vrow"><div><label for="voix">Voix</label><select id="voix"></select></div><div><label for="vitesse">Vitesse</label><select id="vitesse"><option value="1">Normale</option><option value="1.2">Rapide</option><option value="1.4">Très rapide</option><option value="1.6">Express</option></select></div></div>
+          <button type="button" class="btn ghost" id="testVoix" style="width:100%;margin-top:8px"><svg class="i"><use href="#i-sound"/></svg>Écouter la voix</button>
           <p class="small mut" id="micTip" hidden style="margin:10px 0 0">Pour parler, utilise le micro de ton clavier (dictée).</p>
         </aside>
         <div class="card chat" id="chatCard">
@@ -763,10 +766,10 @@ async function persist(k){
 
 // ---------- Claude ----------
 let sample;
-async function ask(prompt,images=[],docs=[]){
+async function ask(prompt,images=[],docs=[],model='sonnet'){
   if(window.claude){sample=sample||await claude.use('sample');
     if(sample){const r=await sample(prompt,{modelTier:'complex',cache:false});return r.text}}
-  const r=await fetch('/api/claude',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,images,docs})});
+  const r=await fetch('/api/claude',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,images,docs,model})});
   const j=await r.json();if(j.error)throw new Error(j.error);return j.text;
 }
 const parseJSON=t=>{const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('Réponse illisible de Claude');return JSON.parse(t.slice(a,b+1))};
@@ -1061,13 +1064,15 @@ function renderCtx(){
   $('#ctx').innerHTML='<option value="">Question libre (sans fiche)</option>'+(L.length?'<optgroup label="Mes fiches">'+L.map(f=>`<option value="${esc(f.id)}">${esc(matName(f.mat))} · ${esc(String(f.titre).replace(/^FICHE DE RÉVISION – /,'').slice(0,70))}</option>`).join('')+'</optgroup>':'')+(D.length?'<optgroup label="Mes documents">'+D.map(f=>`<option value="doc:${esc(f.mat)}|${esc(f.name)}">${esc(f.mat)} · ${esc(f.name.slice(0,60))}</option>`).join('')+'</optgroup>':'');
   $('#ctx').value=[...$('#ctx').options].some(o=>o.value===ctxId)?ctxId:'';
 }
-const TUTOR=`Tu es Mr. Profito, le tuteur de révision d'une étudiante en droit (si elle te demande ton nom, c'est Mr. Profito). Tu parles français, tu la tutoies, tu es chaleureux, clair et concret.
-- Tu t'appuies d'abord sur sa fiche ou son document de cours (appelle-le « ta fiche » ou « ton document » selon le cas). Quand tu ajoutes une explication ou un exemple qui n'y est pas, tu le dis clairement (« ce n'est pas dans ton cours, mais… »). Tu n'inventes jamais un article, un arrêt, une date ou un auteur : si tu n'es pas sûr, tu le dis.
-- Réponses courtes (3 à 6 phrases), en texte simple, sans titres, listes ni tableaux : elles peuvent être lues à voix haute.
-- Si elle te demande de l'interroger : une seule question à la fois, tu attends sa réponse, puis tu corriges avec bienveillance (ce qui est juste, ce qui manque) avant la question suivante.
-- Termine si c'est utile par une petite question pour vérifier qu'elle a compris.`;
+const TUTOR=`Tu es Mr. Profito, le tuteur de révision d'une étudiante en droit (si elle te demande ton nom, c'est Mr. Profito). Tu parles français, tu la tutoies, tu es chaleureux, vivant et précis : elle doit avoir l'impression de parler directement à Claude.
+- Pars de sa fiche ou de son document quand il y en a un, puis enrichis librement avec tout ce que tu sais : contexte historique et politique, logique du mécanisme, exemples concrets, grandes décisions et auteurs connus, débats doctrinaux, liens avec d'autres notions, pièges classiques aux partiels, méthodo (dissertation, commentaire, cas pratique).
+- Distingue simplement ce qui vient de son cours (« dans ton cours… ») de ce que tu ajoutes (« pour aller plus loin… »). Si un point de ton savoir contredit son cours, signale-le avec tact.
+- Exactitude avant tout : si tu n'es pas certain d'un numéro d'article, d'une date ou des références d'un arrêt, dis-le plutôt que d'inventer.
+- Si elle te demande de l'interroger : une seule question à la fois, tu attends sa réponse, puis tu corriges avec bienveillance (ce qui est juste, ce qui manque) avant la question suivante.`;
+const TUTOR_ORAL='Mode oral : ta réponse sera lue à voix haute. Phrases naturelles et fluides, sans listes, titres, tableaux ni symboles, 4 à 8 phrases maximum.';
+const TUTOR_ECRIT='Mode écrit : réponds aussi complètement que nécessaire, comme Claude le ferait. Tu peux mettre en **gras** les notions clés et faire des listes courtes avec des tirets quand ça aide, mais pas de tableaux ni de titres.';
 function bubble(m,i){
-  const txt=esc(m.text).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+  const txt=esc(m.text).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<i>$2</i>').replace(/\n/g,'<br>');
   return `<div class="msgc ${m.role}">${m.role==='assistant'?`<div class="av">P</div>`:''}<div class="bub">${txt||'<span class="spin"></span>'}${m.role==='assistant'&&m.text?`<button class="say" data-say="${i}" aria-label="Écouter"><svg class="i"><use href="#i-sound"/></svg></button>`:''}</div></div>`;
 }
 function renderChat(){
@@ -1083,13 +1088,14 @@ async function send(q){
   let docs=doc?[{mat:doc[0],name:doc[1]}]:[];
   let ctx=doc?`SON DOCUMENT DE COURS (${doc[0]}) : le fichier « ${doc[1]} » joint. Appuie-toi dessus comme sur une fiche.`:f?`SA FICHE (${matName(f.mat)}) :\n"""\n${ficheText(f)}\n"""`:"Pas de fiche choisie : réponds à sa question de droit en précisant que ce n'est pas tiré de son cours.";
   if(readCtx&&location.hash==='#lire'){const o=readContext();ctx=o.ctx;docs=o.docs}
-  const hist=chat.slice(0,-1).map((m,k)=>({role:m.role,content:k===0?TUTOR+'\n\n'+ctx+'\n\nSa question : '+m.text:m.text}));
+  if(docs.length===1){const o=await docOrText(docs[0].mat,docs[0].name);if(!o.docs.length){ctx+='\n(Le texte du document est ci-dessous : pas de fichier à ouvrir.)\nTEXTE DU DOCUMENT :\n"""\n'+o.text+'\n"""';docs=[]}}
+  const hist=chat.slice(0,-1).map((m,k)=>({role:m.role,content:k===0?TUTOR+'\n'+(oral?TUTOR_ORAL:TUTOR_ECRIT)+'\n\n'+ctx+'\n\nSa question : '+m.text:m.text}));
   const last=chat[chat.length-1];
   try{
     let text;
     if(window.claude){sample=sample||await claude.use('sample');}
     if(sample&&!docs.length){const r=await sample(hist,{cache:false,onText:({text})=>{last.text=text;renderChat()}});text=r.text}
-    else text=await ask(TUTOR+'\n\n'+ctx+'\n\nConversation jusqu\'ici :\n'+chat.slice(0,-1).map(m=>(m.role==='user'?'Étudiante : ':'Tuteur : ')+m.text).join('\n')+'\n\nRéponds au dernier message de l\'étudiante, en tant que tuteur, sans préfixe.',[],docs);
+    else text=await ask(TUTOR+'\n'+(oral?TUTOR_ORAL:TUTOR_ECRIT)+'\n\n'+ctx+'\n\nConversation jusqu\'ici (derniers échanges) :\n'+chat.slice(-13,-1).map(m=>(m.role==='user'?'Étudiante : ':'Tuteur : ')+m.text).join('\n')+'\n\nRéponds au dernier message de l\'étudiante, en tant que tuteur, sans préfixe.',[],docs);
     last.text=text.trim();renderChat();
     if(oral)speak(last.text);
   }catch(e){last.text="Je n'ai pas pu répondre : "+e.message;renderChat()}
@@ -1104,15 +1110,33 @@ $('#quick').addEventListener('click',e=>{const b=e.target.closest('button');if(b
 $('#newChat').addEventListener('click',()=>{chat=[];stopSpeak();renderChat()});
 $('#thread').addEventListener('click',e=>{const b=e.target.closest('.say');if(b)speak(chat[+b.dataset.say].text)});
 $('#oral').addEventListener('change',e=>{oral=e.target.checked;if(!oral)stopSpeak()});
+$('#voix').addEventListener('change',e=>{S.voix=e.target.value;persist('etat')});
+$('#vitesse').addEventListener('change',e=>{S.vitesse=+e.target.value;persist('etat')});
+$('#testVoix').addEventListener('click',()=>speak("Salut, c'est Mr. Profito ! On révise ensemble la motion de censure ? C'est l'arme des députés pour renverser le Gouvernement."));
 
 // voix : celle de Claude si disponible, sinon celle du navigateur
 let tts;
+function frVoices(){return 'speechSynthesis' in window?speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang)):[]}
+function bestVoice(){
+  const V=frVoices();if(!V.length)return null;
+  const pick=S.voix&&V.find(v=>v.name===S.voix);if(pick)return pick;
+  const score=v=>(/google/i.test(v.name)&&/fr-FR/i.test(v.lang)?100:0)+(/premium|enhanced|améliorée|natural|neural/i.test(v.name)?60:0)+(/audrey|aurélie|marie|thomas/i.test(v.name)?20:0)+(/fr-FR/i.test(v.lang)?10:0)-(/eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|jacques/i.test(v.name)?50:0);
+  return V.sort((a,b)=>score(b)-score(a))[0];
+}
+function renderVoices(){
+  const V=frVoices(),sel=$('#voix');if(!sel)return;const cur=bestVoice();
+  sel.innerHTML=V.length?V.map(v=>`<option value="${esc(v.name)}"${cur&&v.name===cur.name?' selected':''}>${esc(v.name.replace(/\s*\(.*\)/,''))}${/google/i.test(v.name)?' · en ligne':''}${/premium|enhanced|améliorée/i.test(v.name)?' · haute qualité':''}</option>`).join(''):'<option>Voix par défaut</option>';
+  $('#vitesse').value=String(S.vitesse||1.2);
+}
+if('speechSynthesis' in window)speechSynthesis.addEventListener('voiceschanged',renderVoices);
 async function speak(text){
   if(window.claude){tts=tts||await claude.use('tts');if(tts){try{await tts.speak(text.slice(0,2000))}catch(e){}return}}
   if(!('speechSynthesis' in window))return;
-  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';
-  const v=speechSynthesis.getVoices().filter(v=>v.lang.startsWith('fr'));u.voice=v.find(v=>/Amélie|Audrey|Marie|Google/i.test(v.name))||v[0]||null;u.rate=1.02;
-  speechSynthesis.speak(u);
+  speechSynthesis.cancel();
+  const clean=text.replace(/\*\*/g,'').replace(/^\s*[-•]\s*/gm,'').replace(/[«»]/g,'');
+  const parts=clean.match(/[^.!?…\n]+[.!?…]*\s*/g)||[clean];const v=bestVoice(),rate=S.vitesse||1.2;
+  let buf='';const chunks=[];for(const p of parts){if((buf+p).length>200&&buf){chunks.push(buf);buf=''}buf+=p}if(buf.trim())chunks.push(buf);
+  for(const c of chunks){const u=new SpeechSynthesisUtterance(c.trim());u.lang=v?v.lang:'fr-FR';u.voice=v;u.rate=rate;speechSynthesis.speak(u)}
 }
 function stopSpeak(){if(tts)try{tts.stop()}catch(e){};if('speechSynthesis' in window)speechSynthesis.cancel()}
 
@@ -1393,6 +1417,7 @@ $('#cGen').addEventListener('click',async e=>{
   const src=sourceOf($('#cSrc').value),b=e.currentTarget;if(!src)return;
   const n=$('#cN').value;b.disabled=true;b.innerHTML='<span class="spin"></span>Mr. Profito prépare tes cartes…';$('#cMsg').innerHTML='';
   try{
+    if(src.docs.length)Object.assign(src,await docOrText(src.docs[0].mat,src.docs[0].name));
     const prompt=`Crée ${n} cartes de révision (question au recto, réponse au verso) pour une étudiante en droit, UNIQUEMENT à partir du contenu fourni : définitions, dates, auteurs, notions, mécanismes, distinctions, arrêts. Aucune information extérieure. Réponses courtes (1 à 3 phrases), exactes ; pour une définition, reprends les mots du cours. ${abrevLine()} Écris les mots en entier.
 Réponds uniquement avec un objet JSON : {"cartes":[{"q":"...","r":"..."}]}
 
@@ -1400,7 +1425,7 @@ CONTENU :
 """
 ${src.text}
 """`;
-    const r=parseJSON(await ask(prompt,[],src.docs));
+    const r=parseJSON(await ask(prompt,[],src.docs,'haiku'));
     if(!Array.isArray(r.cartes)||!r.cartes.length)throw new Error('aucune carte reçue');
     const deck='d'+Date.now(),now=Date.now();
     cartes=cartes.concat(r.cartes.filter(c=>c.q&&c.r).map((c,i)=>({id:deck+'-'+i,deck,deckName:src.label,mat:src.code,q:String(c.q),r:String(c.r),due:now,ivl:0,ease:2.5,step:0,reps:0})));
@@ -1448,6 +1473,7 @@ $('#pGen').addEventListener('click',async e=>{
   const min=+$('#pLen').value,mots=min*150;b.disabled=true;$('#pMsg').innerHTML='';
   try{
     b.innerHTML='<span class="spin"></span>Mr. Profito écrit le script…';
+    if(src.docs.length)Object.assign(src,await docOrText(src.docs[0].mat,src.docs[0].name));
     const prompt=`Écris le script d'un podcast de révision d'environ ${min} minutes (environ ${mots} mots) pour une étudiante en droit, entre deux voix : A = Léa et B = Hugo, deux étudiants qui révisent ensemble. ${$('#pStyle').value}
 Règles : uniquement le contenu fourni, aucune information extérieure ni article, arrêt, date ou auteur ajouté ; si un point est flou dans le contenu, dites-le. Ton vivant, naturel, phrases courtes faites pour l'oral, sans listes ni symboles ; répétez les notions clés ; terminez par un récapitulatif des points à retenir. ${abrevLine()} Écrivez tout en toutes lettres (« la Quatrième République », « mille neuf cent quarante-six » peut rester en chiffres).
 Réponds uniquement avec un objet JSON : {"titre":"titre court","lignes":[{"v":"A","t":"..."},{"v":"B","t":"..."}]}
@@ -1588,9 +1614,25 @@ async function openEditable(f){
   $('#rBody').innerHTML=(style?`<style>${style}</style>`:'')+`<div class="page paper" contenteditable="true" spellcheck="true">${html}</div>`;
   $('#rBody .page').addEventListener('input',()=>{A().html=$('#rBody .page').innerHTML;saveSoon()});
 }
+async function loadPdfLib(){if(!pdfLib){await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='/vendor/pdf.min.js';s.onload=ok;s.onerror=()=>ko(new Error('lecteur PDF introuvable'));document.head.append(s)});
+    pdfLib=window.pdfjsLib;pdfLib.GlobalWorkerOptions.workerSrc='/vendor/pdf.worker.min.js'}return pdfLib}
+// texte d'un document extrait une seule fois (bien moins coûteux que de faire relire le fichier à Claude à chaque demande)
+const textCache=new Map();
+async function docText(mat,name){
+  const k=mat+'|'+name;if(textCache.has(k))return textCache.get(k);let t=null;
+  try{const e=extOf(name),url=fileURL(mat,name);
+    if(e==='txt'||e==='md')t=await fetch(url).then(r=>r.text());
+    else if(e==='pdf'){const lib=await loadPdfLib(),doc=await lib.getDocument(url).promise,out=[];
+      for(let p=1;p<=Math.min(doc.numPages,80);p++){const c=await (await doc.getPage(p)).getTextContent();out.push('[page '+p+'] '+c.items.map(i=>i.str+(i.hasEOL?'\n':' ')).join(''))}
+      t=out.join('\n\n')}
+    else if(EDITABLE.includes(e)){const r=await fetch('/api/html',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mat,name})}).then(x=>x.json());if(r.html){const d=document.createElement('div');d.innerHTML=r.html;t=d.innerText}}
+  }catch(e){t=null}
+  if(t&&t.replace(/\s|\[page \d+\]/g,'').length<200)t=null; // PDF scanné (images) : Claude lira le fichier
+  if(t)t=t.slice(0,80000);textCache.set(k,t);return t;
+}
+async function docOrText(mat,name){const t=await docText(mat,name);return t?{text:t,docs:[]}:{text:'(le document joint)',docs:[{mat,name}]}}
 async function openPDF(){
-  if(!pdfLib){await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='/vendor/pdf.min.js';s.onload=ok;s.onerror=()=>ko(new Error('lecteur PDF introuvable'));document.head.append(s)});
-    pdfLib=window.pdfjsLib;pdfLib.GlobalWorkerOptions.workerSrc='/vendor/pdf.worker.min.js'}
+  await loadPdfLib();
   const doc=await pdfLib.getDocument(fileURL(readCtx.mat,readCtx.name)).promise,body=$('#rBody');body.innerHTML='';
   const W=Math.min(body.clientWidth-8,900),dpr=window.devicePixelRatio||1,key=readCtx.key;
   for(let p=1;p<=doc.numPages;p++){
@@ -1729,7 +1771,7 @@ const VIEWS=['accueil','planning','fiche','fiches','cartes','audio','docs','tute
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'accueil';
   for(const s of document.querySelectorAll('.view'))s.classList.toggle('on',s.id==='v-'+v);
   for(const a of document.querySelectorAll('.side a'))a.classList.toggle('on',a.dataset.v===v);document.body.classList.toggle('reading',v==='lire')}
-function renderAll(){renderExamens();renderCal();renderPlanning();renderList();renderCtx();renderHome();renderCartes();renderAudio()}
+function renderAll(){renderVoices();renderExamens();renderCal();renderPlanning();renderList();renderCtx();renderHome();renderCartes();renderAudio()}
 addEventListener('hashchange',()=>{route();if(location.hash==='#tuteur'){renderCtx();renderChat()}if(location.hash==='#docs')loadFiles();if(location.hash==='#cartes')renderCartes();if(location.hash==='#audio')renderAudio();if(location.hash==='#accueil'||!location.hash)renderHome()});if(location.hash==='#lire')history.replaceState(null,'','#docs');route();renderChat();placeChat();load();loadFiles();
 }
 </script>
