@@ -525,7 +525,8 @@ body.reading main{max-width:none}
       <div class="top"><div><p class="mut small" style="margin:0 0 4px">Répétition espacée : chaque carte revient au bon moment</p><h1>Cartes de révision</h1></div><button class="btn" id="cAll"></button></div>
       <div class="card gen">
         <div style="flex:2 1 280px"><label for="cSrc" style="margin-top:0">À partir de</label><select id="cSrc"></select></div>
-        <div style="flex:1 1 120px"><label for="cN" style="margin-top:0">Nombre</label><select id="cN"><option>15</option><option selected>25</option><option>40</option></select></div>
+        <div style="flex:1 1 120px"><label for="cN" style="margin-top:0">Nombre</label><select id="cN"><option>15</option><option>25</option><option selected>40</option><option>60</option><option>80</option><option>100</option></select></div>
+        <div style="flex:1 1 140px"><label for="cLvl" style="margin-top:0">Niveau</label><select id="cLvl"><option value="normal" selected>Normal</option><option value="dur">Difficile</option></select></div>
         <button class="btn" id="cGen" style="align-self:flex-end"><svg class="i"><use href="#i-spark"/></svg>Générer</button>
       </div>
       <div id="cMsg"></div>
@@ -1299,7 +1300,7 @@ const top0=p=>String(p).split('/')[0];
 const parentOf=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
 const baseOf=p=>p.slice(p.lastIndexOf('/')+1);
 const folders=()=>{const set=new Set([...S.matieres.map(m=>m.nom),AUTRES,...dirs,...files.map(f=>f.mat)]);for(const p of [...set]){let q=p;while(q.includes('/')){q=parentOf(q);set.add(q)}}return [...set]};
-const roots=()=>{const F=folders(),R=[...S.matieres.map(m=>m.nom),AUTRES];return R.concat(F.filter(p=>!p.includes('/')&&!R.includes(p)).sort((a,b)=>a.localeCompare(b,'fr')))};
+const roots=()=>{const F=folders(),R=[...S.matieres.map(m=>m.nom),AUTRES];return R.concat(F.filter(p=>!p.includes('/')&&!R.includes(p)&&!(p==='À ranger'&&!countIn(p))).sort((a,b)=>a.localeCompare(b,'fr')))};
 const kids=p=>folders().filter(x=>parentOf(x)===p&&x.includes('/')).sort((a,b)=>baseOf(a).localeCompare(baseOf(b),'fr'));
 const countIn=p=>files.filter(f=>f.mat===p||f.mat.startsWith(p+'/')).length;
 const codeOfFolder=n=>(S.matieres.find(m=>m.nom===top0(n))||{}).code||'';
@@ -1553,25 +1554,26 @@ function renderDeckList(){
 }
 $('#cGen').addEventListener('click',async e=>{
   const src=sourceOf($('#cSrc').value),b=e.currentTarget;if(!src)return;
-  const n=$('#cN').value;b.disabled=true;b.innerHTML='<span class="spin"></span>Mr. Profito prépare tes cartes…';$('#cMsg').innerHTML='';
+  const n=$('#cN').value,dur=$('#cLvl').value==='dur';b.disabled=true;b.innerHTML='<span class="spin"></span>Mr. Profito prépare tes cartes…';$('#cMsg').innerHTML='';
   try{
     if(src.docs.length)Object.assign(src,await docOrText(src.docs[0].mat,src.docs[0].name));
-    const prompt=`Crée EXACTEMENT ${n} cartes de révision (question au recto, réponse au verso), pas moins : couvre tout le contenu, une notion par carte, en variant les angles (définition, auteur, date, condition, effet, distinction, exemple). Seulement si le contenu est vraiment trop court pour en faire autant, fais-en le maximum possible sans te répéter. Public : une étudiante en droit. UNIQUEMENT à partir du contenu fourni : définitions, dates, auteurs, notions, mécanismes, distinctions, arrêts. Aucune information extérieure. Réponses courtes (1 à 3 phrases), exactes ; pour une définition, reprends les mots du cours. ${abrevLine()} Écris les mots en entier.
+    const prompt=`Crée EXACTEMENT ${n} cartes de révision (question au recto, réponse au verso), pas moins : couvre tout le contenu, une notion par carte, en variant les angles (définition, auteur, date, condition, effet, distinction, exemple). ORDRE : les cartes suivent l'ordre du cours, du début à la fin du contenu (la 1re carte porte sur le début, la dernière sur la fin) ; ne mélange jamais l'ordre.${dur?` NIVEAU DIFFICILE : pas de simple question de définition. Pose des questions exigeantes comme à un partiel : conditions précises et exceptions, distinctions entre notions proches (« quelle différence entre… »), « pourquoi » et justification, portée et limites d'une règle ou d'un arrêt, mise en relation de plusieurs notions du cours, petits cas pratiques (« Dans telle situation, que se passe-t-il ? »), dates et auteurs précis. Réponses complètes (2 à 4 phrases), qui justifient.`:''} Seulement si le contenu est vraiment trop court pour en faire autant, fais-en le maximum possible sans te répéter. Public : une étudiante en droit. UNIQUEMENT à partir du contenu fourni : définitions, dates, auteurs, notions, mécanismes, distinctions, arrêts. Aucune information extérieure. ${dur?'Réponses exactes':'Réponses courtes (1 à 3 phrases), exactes'} ; pour une définition, reprends les mots du cours. ${abrevLine()} Écris les mots en entier.
 Réponds uniquement avec un objet JSON : {"cartes":[{"q":"...","r":"..."}]}
 
 CONTENU :
 """
 ${src.text}
 """`;
-    const r=parseJSON(await ask(prompt,[],src.docs,'haiku'));
+    const r=parseJSON(await ask(prompt,[],src.docs,dur?'sonnet':'haiku'));
     if(!Array.isArray(r.cartes)||!r.cartes.length)throw new Error('aucune carte reçue');
     const deck='d'+Date.now(),now=Date.now();
-    cartes=cartes.concat(r.cartes.filter(c=>c.q&&c.r).map((c,i)=>({id:deck+'-'+i,deck,deckName:src.label,mat:src.code,q:String(c.q),r:String(c.r),due:now,ivl:0,ease:2.5,step:0,reps:0})));
+    cartes=cartes.concat(r.cartes.filter(c=>c.q&&c.r).map((c,i)=>({id:deck+'-'+i,ord:i,deck,deckName:src.label+(dur?' · difficile':''),mat:src.code,q:String(c.q),r:String(c.r),due:now,ivl:0,ease:2.5,step:0,reps:0})));
     persist('cartes');renderCartes();$('#cMsg').innerHTML=`<div class="msg">${r.cartes.length} cartes créées${r.cartes.length<+n?" (le document est court, c'est le maximum utile)":""}. Tu peux réviser !</div>`;
   }catch(err){$('#cMsg').innerHTML=`<div class="msg err">Génération impossible : ${esc(err.message)}</div>`}
   b.disabled=false;b.innerHTML='<svg class="i"><use href="#i-spark"/></svg>Générer';
 });
-function startReview(deck){session=cartes.filter(c=>c.due<=Date.now()&&(!deck||c.deck===deck)).sort((a,b)=>a.due-b.due).map(c=>c.id);shown=false;$('#review').hidden=false;renderCard()}
+const ordOf=c=>c.ord??(/-(\d+)$/.test(c.id)?+c.id.match(/-(\d+)$/)[1]:1e9);
+function startReview(deck){session=cartes.filter(c=>c.due<=Date.now()&&(!deck||c.deck===deck)).sort((a,b)=>a.deck<b.deck?-1:a.deck>b.deck?1:ordOf(a)-ordOf(b)).map(c=>c.id);shown=false;$('#review').hidden=false;renderCard()}
 function renderCard(){
   const c=cartes.find(x=>x.id===session[0]);
   if(!c){$('#rvCard').innerHTML='<div class="rvdone"><div class="av big">✓</div><h3>Session terminée</h3><p class="mut">Bravo ! Les cartes reviendront au bon moment.</p></div>';$('#rvBtns').innerHTML='<button class="btn" id="rvEnd">Fermer</button>';$('#rvLeft').textContent='';renderCartes();return}
@@ -1596,7 +1598,7 @@ $('#decks').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   else if(b.dataset.see){deckView=b.dataset.see;renderDeckList();$('#deckList').scrollIntoView({behavior:'smooth'})}
   else if(b.dataset.del)sureDelete(b,()=>{cartes=cartes.filter(c=>c.deck!==b.dataset.del);if(deckView===b.dataset.del)deckView='';persist('cartes');renderCartes()})});
 $('#deckList').addEventListener('click',e=>{if(e.target.closest('#deckClose')){deckView='';renderDeckList();return}const b=e.target.closest('[data-cdel]');if(b)sureDelete(b,()=>{cartes=cartes.filter(c=>c.id!==b.dataset.cdel);persist('cartes');renderCartes()})});
-$('#deckList').addEventListener('submit',e=>{e.preventDefault();const d=decks().find(x=>x.deck===deckView);if(!d)return;cartes.push({id:d.deck+'-m'+Date.now(),deck:d.deck,deckName:d.name,mat:d.code,q:$('#cQ').value.trim(),r:$('#cR').value.trim(),due:Date.now(),ivl:0,ease:2.5,step:0,reps:0});persist('cartes');renderCartes()});
+$('#deckList').addEventListener('submit',e=>{e.preventDefault();const d=decks().find(x=>x.deck===deckView);if(!d)return;cartes.push({id:d.deck+'-m'+Date.now(),ord:Math.max(0,...d.cards.map(ordOf).filter(x=>x<1e9))+1,deck:d.deck,deckName:d.name,mat:d.code,q:$('#cQ').value.trim(),r:$('#cR').value.trim(),due:Date.now(),ivl:0,ease:2.5,step:0,reps:0});persist('cartes');renderCartes()});
 
 // ---------- audio : podcasts + enregistrement de cours ----------
 function renderAudio(){

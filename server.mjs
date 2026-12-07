@@ -52,7 +52,7 @@ async function seedIfEmpty() {
 }
 await mkdir(work, { recursive: true });
 await mkdir(data, { recursive: true });
-const PORT = 4321, URL = 'http://localhost:' + PORT;
+const PORT = +process.env.JURIS_PORT || 4321, URL = 'http://localhost:' + PORT;
 const win = process.platform === 'win32';
 
 // Photos de notes : enregistrées le temps de la demande, converties en JPEG (HEIC d'iPhone compris), puis effacées.
@@ -201,7 +201,7 @@ const server = http.createServer(async (req, res) => {
     const u = req.url.split('?')[0];
     // protection : seule la fenêtre juris (ou un outil local sans navigateur) peut modifier quelque chose
     const origin = req.headers.origin;
-    if (req.method !== 'GET' && origin && !/^http:\/\/(localhost|127\.0\.0\.1):4321$/.test(origin)) return json(403, { error: 'refusé' });
+    if (req.method !== 'GET' && origin && origin !== 'http://localhost:' + PORT && origin !== 'http://127.0.0.1:' + PORT) return json(403, { error: 'refusé' });
     // « Ranger avec juris » (clic droit dans le Finder) : copie les fichiers dans « À ranger », la fenêtre juris les range
     if (req.method === 'POST' && u === '/api/inbox') {
       let body = ''; for await (const c of req) body += c;
